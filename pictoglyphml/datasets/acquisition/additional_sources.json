@@ -1,0 +1,337 @@
+{
+  "schema_version": 1,
+  "description": "Additive catalogue; all assets unreviewed and not approved for training.",
+  "sources": [
+    {
+      "id": "fabricius-workbench",
+      "label": "Google Arts & Culture Fabricius Workbench",
+      "group": "scripts",
+      "scripts": [
+        "Egyptian hieroglyphic"
+      ],
+      "kind": "reference_asset_inventory",
+      "state": "ready",
+      "method": "github",
+      "licence": "Apache-2.0 repository; asset-specific rights unverified",
+      "landing": "https://github.com/googleartsculture/workbench",
+      "caution": "Public application assets only, not original training corpus; no automatic labels or approval.",
+      "repo": "googleartsculture/workbench"
+    },
+    {
+      "id": "noto-egyptian",
+      "label": "Noto Egyptian hieroglyphic",
+      "group": "scripts",
+      "scripts": [
+        "Egyptian hieroglyphic"
+      ],
+      "kind": "font_reference_sources",
+      "state": "ready",
+      "method": "github",
+      "licence": "SIL OFL 1.1",
+      "landing": "https://github.com/notofonts/egyptian-hieroglyphs",
+      "caution": "Font/source repository; not archaeological occurrences. Inspect outlines and font releases; no automatic rendering.",
+      "repo": "notofonts/egyptian-hieroglyphs"
+    },
+    {
+      "id": "noto-anatolian",
+      "label": "Noto Anatolian hieroglyphic",
+      "group": "scripts",
+      "scripts": [
+        "Anatolian hieroglyphic"
+      ],
+      "kind": "font_reference_sources",
+      "state": "ready",
+      "method": "github",
+      "licence": "SIL OFL 1.1",
+      "landing": "https://github.com/notofonts/anatolian-hieroglyphs",
+      "caution": "Font/source repository; not archaeological occurrences. Inspect outlines and font releases; no automatic rendering.",
+      "repo": "notofonts/anatolian-hieroglyphs"
+    },
+    {
+      "id": "noto-cuneiform",
+      "label": "Noto Cuneiform",
+      "group": "scripts",
+      "scripts": [
+        "Cuneiform"
+      ],
+      "kind": "font_reference_sources",
+      "state": "ready",
+      "method": "github",
+      "licence": "SIL OFL 1.1",
+      "landing": "https://github.com/notofonts/cuneiform",
+      "caution": "Font/source repository; not archaeological occurrences. Inspect outlines and font releases; no automatic rendering.",
+      "repo": "notofonts/cuneiform"
+    },
+    {
+      "id": "pharalex-reference",
+      "label": "PharaLex Egyptian sign catalogue",
+      "group": "scripts",
+      "scripts": [
+        "Egyptian hieroglyphic"
+      ],
+      "kind": "mixed_vector_catalogue",
+      "state": "ready",
+      "method": "github",
+      "licence": "Mixed original asset licences; consult SOURCES.md",
+      "landing": "https://github.com/cursedcoder/pharalex",
+      "caution": "Inventory only; filter rights and upstream duplication before reuse.",
+      "repo": "cursedcoder/pharalex"
+    },
+    {
+      "id": "paleocodage",
+      "label": "PaleoCodage",
+      "group": "scripts",
+      "scripts": [
+        "Cuneiform"
+      ],
+      "kind": "palaeographic_vector_sources",
+      "state": "ready",
+      "method": "github",
+      "licence": "GPL-3.0 repository; verify data rights separately",
+      "landing": "https://github.com/situx/PaleoCodage",
+      "caution": "Inventory SVGs and variant descriptions, not verified archaeological photos.",
+      "repo": "situx/PaleoCodage"
+    },
+    {
+      "id": "old-babylonian-signs",
+      "label": "Old Babylonian cuneiform signs",
+      "group": "scripts",
+      "scripts": [
+        "Cuneiform"
+      ],
+      "kind": "labelled_sign_crops",
+      "state": "ready",
+      "method": "files",
+      "licence": "CC BY 4.0 publisher",
+      "landing": "https://zenodo.org/records/18335468",
+      "caution": "Group both visualisations of the same sign by tablet and occurrence.",
+      "files": [
+        {
+          "name": "sign_crops.zip",
+          "url": "https://zenodo.org/records/18335468/files/sign_crops.zip?download=1",
+          "algorithm": "md5",
+          "checksum": "9252f452eb9dc2a543d8ef87024d3229"
+        },
+        {
+          "name": "sign_map.csv",
+          "url": "https://zenodo.org/records/18335468/files/sign_map.csv?download=1",
+          "algorithm": "md5",
+          "checksum": "d6b79bc27b28e998586b65d1c5691f74"
+        }
+      ]
+    },
+    {
+      "id": "obimd",
+      "label": "Oracle Bone Inscriptions Multi-modal Dataset",
+      "group": "scripts",
+      "scripts": [
+        "Oracle bone script"
+      ],
+      "kind": "annotated_inscriptions",
+      "state": "ready",
+      "method": "huggingface",
+      "licence": "CC BY 4.0 publisher",
+      "landing": "https://huggingface.co/datasets/KLOBIP/OBIMD",
+      "caution": "Download raw snapshot only; do not execute dataset scripts; align rubbing and facsimile by inscription.",
+      "repo": "KLOBIP/OBIMD"
+    },
+    {
+      "id": "maya-twkm-huggingface",
+      "label": "TWKM Maya catalogue snapshot",
+      "group": "scripts",
+      "scripts": [
+        "Maya"
+      ],
+      "kind": "sign_catalogue",
+      "state": "ready",
+      "method": "huggingface",
+      "licence": "Mixed; drawing licence CC BY 4.0 reported, other rights review",
+      "landing": "https://huggingface.co/datasets/tadad/twkm-maya-glyphs",
+      "caution": "Raw parquet snapshot; review RIGHTS.md and source attribution.",
+      "repo": "tadad/twkm-maya-glyphs"
+    },
+    {
+      "id": "hieratic-papyrus-dataverse",
+      "label": "PaPYrus hieratic OCR",
+      "group": "scripts",
+      "scripts": [
+        "Egyptian hieratic"
+      ],
+      "kind": "labelled_sign_crops",
+      "state": "ready",
+      "method": "dataverse",
+      "licence": "Check published terms and third-party facsimile rights",
+      "landing": "https://doi.org/10.7910/DVN/D8CWVZ",
+      "caution": "Version 1.0; by-sign and provenance archives overlap; no training approval.",
+      "doi": "doi:10.7910/DVN/D8CWVZ"
+    },
+    {
+      "id": "hust-obc",
+      "label": "HUST-OBC",
+      "group": "scripts",
+      "scripts": [
+        "Oracle bone script"
+      ],
+      "kind": "research_lead",
+      "state": "review",
+      "method": "manual",
+      "licence": "CC BY-NC 4.0",
+      "landing": "https://github.com/Pengjie-W/HUST-OBC",
+      "caution": "Publisher ModelScope SDK or Git; separate deciphered and undeciphered; research only."
+    },
+    {
+      "id": "ebl-cuneiform-ocr",
+      "label": "eBL cuneiform OCR",
+      "group": "scripts",
+      "scripts": [
+        "Cuneiform"
+      ],
+      "kind": "research_lead",
+      "state": "review",
+      "method": "manual",
+      "licence": "Verify data terms; research-only where NC",
+      "landing": "https://github.com/ElectronicBabylonianLiterature/cuneiform-ocr-data",
+      "caution": "Review published archive and data pipeline before running; do not execute upstream scripts automatically."
+    },
+    {
+      "id": "franken-glyphreader",
+      "label": "Franken Pyramid of Unas",
+      "group": "scripts",
+      "scripts": [
+        "Egyptian hieroglyphic"
+      ],
+      "kind": "research_lead",
+      "state": "review",
+      "method": "manual",
+      "licence": "Verify dataset-specific licence",
+      "landing": "https://github.com/morrisfranken/glyphreader",
+      "caution": "Locate publisher image archive; check duplicates with other corpora."
+    },
+    {
+      "id": "obwx",
+      "label": "OBWX",
+      "group": "scripts",
+      "scripts": [
+        "Ancient Chinese"
+      ],
+      "kind": "research_lead",
+      "state": "review",
+      "method": "manual",
+      "licence": "Verify release terms",
+      "landing": "https://doi.org/10.1038/s41597-026-08702-1",
+      "caution": "Confirm download and labels."
+    },
+    {
+      "id": "sigla",
+      "label": "SigLA",
+      "group": "scripts",
+      "scripts": [
+        "Linear A"
+      ],
+      "kind": "research_lead",
+      "state": "review",
+      "method": "manual",
+      "licence": "CC BY-NC-SA 4.0 reported",
+      "landing": "https://www.inscribercproject.com/SigLA/about.html",
+      "caution": "Review access and image rights; no automated scrape."
+    },
+    {
+      "id": "liber",
+      "label": "LiBER",
+      "group": "scripts",
+      "scripts": [
+        "Linear B"
+      ],
+      "kind": "research_lead",
+      "state": "review",
+      "method": "manual",
+      "licence": "Review per asset",
+      "landing": "https://liber.cnr.it/",
+      "caution": "Confirm image endpoints and access."
+    },
+    {
+      "id": "tamil-brahmi",
+      "label": "Tamil Brahmi Stone Inscriptions V2",
+      "group": "scripts",
+      "scripts": [
+        "Tamil Brahmi"
+      ],
+      "kind": "research_lead",
+      "state": "review",
+      "method": "manual",
+      "licence": "CC BY 4.0 reported",
+      "landing": "https://data.mendeley.com/datasets/2spz2js9jp/2",
+      "caution": "Verify file-level download endpoints."
+    },
+    {
+      "id": "sleukrith",
+      "label": "SleukRith",
+      "group": "scripts",
+      "scripts": [
+        "Khmer"
+      ],
+      "kind": "research_lead",
+      "state": "review",
+      "method": "manual",
+      "licence": "Verify dataset rights",
+      "landing": "https://github.com/donavaly/SleukRith-Set",
+      "caution": "Confirm publisher archives."
+    },
+    {
+      "id": "elamite-deepscribe-pfa-full",
+      "label": "DeepScribe full Persepolis dataset",
+      "group": "scripts",
+      "scripts": [
+        "Elamite cuneiform"
+      ],
+      "kind": "research_lead",
+      "state": "review",
+      "method": "manual",
+      "licence": "Review DATASET_LICENSE.md",
+      "landing": "https://github.com/uchicago-digitalculture-webdev/deepscribe#download",
+      "caution": "External archive; verify current download and usage terms."
+    },
+    {
+      "id": "jsesh-reference",
+      "label": "JSesh glyph library",
+      "group": "scripts",
+      "scripts": [
+        "Egyptian hieroglyphic"
+      ],
+      "kind": "research_lead",
+      "state": "review",
+      "method": "manual",
+      "licence": "Custom glyph-specific restrictions",
+      "landing": "https://jsesh.qenherkhopeshef.org/page/fonts_license",
+      "caution": "Review permissions for PictoGlyph before ingesting or rendering."
+    },
+    {
+      "id": "maya-codex-idiap",
+      "label": "Maya Codex",
+      "group": "scripts",
+      "scripts": [
+        "Maya"
+      ],
+      "kind": "research_lead",
+      "state": "review",
+      "method": "manual",
+      "licence": "Verify access and reuse terms",
+      "landing": "https://www.idiap.ch/en/dataset/maya-codex",
+      "caution": "Publisher access conditions."
+    },
+    {
+      "id": "glyph2025",
+      "label": "Glyph2025",
+      "group": "scripts",
+      "scripts": [
+        "Egyptian hieroglyphic"
+      ],
+      "kind": "research_lead",
+      "state": "review",
+      "method": "manual",
+      "licence": "Verify access and data terms",
+      "landing": "https://github.com/rfuentesfe/EgyptianHieroglyphicText",
+      "caution": "Some data require private repository access; overlaps Franken."
+    }
+  ]
+}
