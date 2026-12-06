@@ -66,6 +66,14 @@ def execute(queue, job, lock_fd):
                 verify(job)
                 process = subprocess.Popen(command, cwd=REPOSITORY, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, pass_fds=(lock_fd,))
                 code = process.wait()
+                if code == 0 and job['kind'] not in ('smoke', 'visualise-results'):
+                    log.write(f'\n{now()} Numerical analysis completed; generating figures\n')
+                    log.flush()
+                    visual_command = [job['spec']['python'], '-B', '-u', '-m', 'pictoglyphml.experiments.experiment_visualisation', '--source', str(directory / 'results'), '--output', str(directory / 'visualisations')]
+                    process = subprocess.Popen(visual_command, cwd=REPOSITORY, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, pass_fds=(lock_fd,))
+                    code = process.wait()
+                    if code != 0:
+                        log.write('Numerical results preserved; visualisation failed. Retry with visualise-results.\n')
                 log.write(f'\n{now()} Exit code: {code}\n')
             except Exception as exc:
                 log.write(f'\n{now()} {type(exc).__name__}: {exc}\n')
