@@ -1,3 +1,5 @@
+"""Store and submit local research experiments in a persistent queue."""
+
 from __future__ import annotations
 
 import argparse
@@ -18,11 +20,13 @@ MODULE_PREFIX = 'pictoglyphml.experiments.'
 EXPERIMENTS = Path('/mnt/e/ml/experiments/pictoglyph')
 REGISTRY = {
     'smoke': (None, (), ()),
+    'feature-analysis': ('feature_analysis', ('feature_analysis', 'dataset_profiler', 'dataset_balance_analysis', 'dataset_partitioning', 'curriculum_difficulty_analysis', 'experiment_reporting'), ('spatial', 'partitions')),
+    'dataset-balance': ('dataset_balance_analysis', ('dataset_balance_analysis', 'dataset_partitioning', 'curriculum_difficulty_analysis', 'experiment_reporting'), ('pilot', 'spatial', 'partitions')),
     'dataset-profile': ('dataset_profiler', ('dataset_profiler', 'curriculum_difficulty_analysis', 'experiment_reporting'), ('input',)),
     'curriculum-difficulty': ('curriculum_difficulty_analysis', ('curriculum_difficulty_analysis', 'experiment_reporting'), ('input',)),
     'dataset-partitioning': ('dataset_partitioning', ('dataset_partitioning', 'curriculum_difficulty_analysis', 'experiment_reporting'), ('spatial', 'curriculum')),
 }
-DEFAULT_INPUTS = {'input': EXPERIMENTS / 'e05b-spatial-complexity-v1', 'spatial': EXPERIMENTS / 'e05b-spatial-complexity-v1', 'curriculum': EXPERIMENTS / 'e05c-curriculum-difficulty-v1'}
+DEFAULT_INPUTS = {'pilot': EXPERIMENTS / 'e05-meh-v1.1', 'partitions': EXPERIMENTS / 'e06a-dataset-partitioning-v1', 'input': EXPERIMENTS / 'e05b-spatial-complexity-v1', 'spatial': EXPERIMENTS / 'e05b-spatial-complexity-v1', 'curriculum': EXPERIMENTS / 'e05c-curriculum-difficulty-v1'}
 TERMINAL = {'SUCCEEDED', 'FAILED', 'INTERRUPTED', 'CANCELLED'}
 
 
