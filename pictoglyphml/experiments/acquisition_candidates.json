@@ -1,0 +1,79 @@
+[
+  {
+    "name": "Maya TWKM",
+    "source": "scripts/maya-twkm-huggingface",
+    "status": "EXISTING_ADAPTER",
+    "research_priority": 3,
+    "annotations": 3,
+    "effort": 1,
+    "licence": "Drawings CC BY 4.0 as reported in local catalogue; other metadata rights review required",
+    "url": "https://huggingface.co/datasets/tadad/twkm-maya-glyphs",
+    "next_action": "Process pinned local metadata before new downloads"
+  },
+  {
+    "name": "MaiCuBeDa HT",
+    "source": "ancient-batch3/maicubeda-ht",
+    "status": "BULK_CANDIDATE",
+    "research_priority": 3,
+    "annotations": 3,
+    "effort": 2,
+    "licence": "CC BY-SA 4.0 (repository record); verify files and attribution",
+    "url": "https://doi.org/10.11588/DATA/8TCR5C",
+    "next_action": "Inspect repository files, download annotated renderings and metadata; Middle Elamite period Akkadian, not automatically Elamite language"
+  },
+  {
+    "name": "eBL 2026 annotated signs",
+    "source": "ancient-batch3/ebl-annotated-signs-2025",
+    "status": "BULK_CANDIDATE",
+    "research_priority": 3,
+    "annotations": 3,
+    "effort": 2,
+    "licence": "CC BY-NC 4.0 (paper); verify actual archive rights",
+    "url": "https://doi.org/10.5281/zenodo.17949595",
+    "next_action": "Preview fixed Zenodo record; download only if licence and publisher checksums are confirmed. Noncommercial research only."
+  },
+  {
+    "name": "SigLA",
+    "source": "scripts/sigla",
+    "status": "VERIFY_DOWNLOAD",
+    "research_priority": 3,
+    "annotations": 3,
+    "effort": 3,
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://www.inscribercproject.com/SigLA/about.html",
+    "next_action": "Confirm bulk export and overlap with existing Cretan collections"
+  },
+  {
+    "name": "Maya Codex",
+    "source": "scripts/maya-codex",
+    "status": "VERIFY_DOWNLOAD",
+    "research_priority": 3,
+    "annotations": 3,
+    "effort": 2,
+    "licence": "Review dataset access terms before download",
+    "url": "https://www.idiap.ch/en/dataset/maya-codex",
+    "next_action": "Review access terms; 174 annotated glyphs reported"
+  },
+  {
+    "name": "eBL 2024 sign detection",
+    "source": "overnight-images-batch2/cuneiform-ebl-2024",
+    "status": "DEFERRED",
+    "research_priority": 2,
+    "annotations": 3,
+    "effort": 2,
+    "licence": "Unconfirmed in original acquisition; do not bypass rights hold",
+    "url": "https://zenodo.org/records/10693601",
+    "next_action": "Older version overlaps 2025 sign crop collection; obtain latest first and assess whether tablet-level annotations add value. Original rights hold remains."
+  },
+  {
+    "name": "Remaining MET",
+    "source": "met-pilot/images",
+    "status": "DEFERRED",
+    "research_priority": 2,
+    "annotations": 1,
+    "effort": 3,
+    "licence": "CC0 only for designated Open Access assets; preserve per-object rights",
+    "url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+    "next_action": "Resume existing checkpoint later; no deletion or repeat download"
+  }
+]
