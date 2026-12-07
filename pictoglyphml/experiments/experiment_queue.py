@@ -17,17 +17,8 @@ from pathlib import Path
 DEFAULT_STATE = Path.home() / '.local/state/pictoglyph/experiment-queue'
 REPOSITORY = Path(__file__).resolve().parents[2]
 MODULE_PREFIX = 'pictoglyphml.experiments.'
-EXPERIMENTS = Path('/mnt/e/ml/experiments/pictoglyph')
-REGISTRY = {
-    'smoke': (None, (), ()),
-    'visualise-results': ('experiment_visualisation', ('experiment_visualisation', 'visualisation_charts'), ('source',)),
-    'feature-analysis': ('feature_analysis', ('feature_analysis', 'dataset_profiler', 'dataset_balance_analysis', 'dataset_partitioning', 'curriculum_difficulty_analysis', 'experiment_reporting'), ('spatial', 'partitions')),
-    'dataset-balance': ('dataset_balance_analysis', ('dataset_balance_analysis', 'dataset_partitioning', 'curriculum_difficulty_analysis', 'experiment_reporting'), ('pilot', 'spatial', 'partitions')),
-    'dataset-profile': ('dataset_profiler', ('dataset_profiler', 'curriculum_difficulty_analysis', 'experiment_reporting'), ('input',)),
-    'curriculum-difficulty': ('curriculum_difficulty_analysis', ('curriculum_difficulty_analysis', 'experiment_reporting'), ('input',)),
-    'dataset-partitioning': ('dataset_partitioning', ('dataset_partitioning', 'curriculum_difficulty_analysis', 'experiment_reporting'), ('spatial', 'curriculum')),
-}
-DEFAULT_INPUTS = {'source': None, 'pilot': EXPERIMENTS / 'e05-meh-v1.1', 'partitions': EXPERIMENTS / 'e06a-dataset-partitioning-v1', 'input': EXPERIMENTS / 'e05b-spatial-complexity-v1', 'spatial': EXPERIMENTS / 'e05b-spatial-complexity-v1', 'curriculum': EXPERIMENTS / 'e05c-curriculum-difficulty-v1'}
+from pictoglyphml.experiments.experiment_registry import REGISTRY, DEFAULT_INPUTS, EXPERIMENTS, AUTO_RENDER
+
 TERMINAL = {'SUCCEEDED', 'FAILED', 'INTERRUPTED', 'CANCELLED'}
 
 
@@ -49,9 +40,9 @@ def git_revision(repository):
 
 def code_hashes(repository, kind):
     _, modules, _ = REGISTRY[kind]
-    if kind not in ('smoke', 'visualise-results'):
+    if kind in AUTO_RENDER:
         modules = (*modules, 'experiment_visualisation', 'visualisation_charts')
-    return {f'{module}.py': sha256(repository / 'pictoglyphml/experiments' / f'{module}.py') for module in ('experiment_queue', 'experiment_worker', *modules)}
+    return {f'{module}.py': sha256(repository / 'pictoglyphml/experiments' / f'{module}.py') for module in ('experiment_queue', 'experiment_worker', 'experiment_registry', 'experiment_scheduler', 'experiment_monitor', *modules)}
 
 
 def input_hashes(inputs):
@@ -128,11 +119,12 @@ class ExperimentQueue:
         with self.connection() as conn:
             return [self.decode(row) for row in conn.execute('SELECT * FROM jobs ORDER BY sequence')]
 
-    def claim(self):
+    def claim(self, expected_id=None):
+        """Claim the first queued job only if it is still the expected candidate."""
         with self.connection() as conn:
             conn.execute('BEGIN IMMEDIATE')
             row = conn.execute("SELECT * FROM jobs WHERE status = 'QUEUED' ORDER BY sequence LIMIT 1").fetchone()
-            if row is None:
+            if row is None or (expected_id is not None and row['id'] != expected_id):
                 return None
             conn.execute("UPDATE jobs SET status = 'RUNNING', started_at = ? WHERE id = ?", (now(), row['id']))
             return self.decode(conn.execute('SELECT * FROM jobs WHERE id = ?', (row['id'],)).fetchone())
@@ -164,7 +156,7 @@ def main():
     submit.add_argument('kind', choices=REGISTRY)
     for name in DEFAULT_INPUTS:
         submit.add_argument(f'--{name}', type=Path)
-    commands.add_parser('list')
+    commands.add_parser('list').add_argument('--watch', action='store_true')
     for command in ('show', 'cancel'):
         commands.add_parser(command).add_argument('id')
     args = parser.parse_args()
@@ -180,6 +172,13 @@ def main():
         else:
             result = [{key: job[key] for key in ('id', 'kind', 'status', 'submitted_at', 'started_at', 'finished_at', 'exit_code', 'directory', 'error')} for job in queue.list()]
         print(json.dumps(result, indent=2), flush=True)
+        if args.command == 'list' and args.watch:
+            import time
+            while True:
+                time.sleep(3)
+                print(json.dumps([{key: job[key] for key in ('id', 'kind', 'status', 'directory', 'error')} for job in queue.list()], indent=2), flush=True)
+    except KeyboardInterrupt:
+        return
     except (OSError, ValueError, sqlite3.Error) as exc:
         parser.exit(1, f'{exc}\n')
 
