@@ -252,3 +252,5 @@ yarn-error.log*
 dist/
 build/
 logs/
+
+/research/
