@@ -7,6 +7,8 @@ import csv
 import hashlib
 import io
 import json
+import os
+import tempfile
 import random
 import re
 import sqlite3
@@ -278,7 +280,7 @@ def evaluate(batch, review, output):
 
 VIEWER = r'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PictoGlyph · inscription screening</title>
 <style>body{font:16px system-ui;background:#f1f0eb;color:#293e41;margin:0}header{background:#293e41;color:white;padding:20px}main{max-width:1300px;margin:auto;padding:20px}.layout{display:grid;grid-template-columns:2fr 1fr;gap:18px}section{background:white;padding:16px;border-radius:8px;margin-bottom:12px}img{max-width:100%;max-height:70vh;object-fit:contain}button,input,textarea{font:inherit;padding:10px;margin:4px}button{cursor:pointer;border:1px solid #758b8e;background:#f7f8f6;border-radius:5px;color:#293e41}button:disabled{opacity:.45;cursor:not-allowed}textarea,input{box-sizing:border-box;width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}#decisions{display:grid;grid-template-columns:1fr 1fr}#decisions button[aria-pressed=true]{background:#293e41;color:white}#feedback{min-height:2.5em;color:#804b22}#reviewer:invalid{border:2px solid #a76b35}#saved{font-weight:600}#imageStatus{min-height:1.4em}#storageStatus{font-size:13px} @media(max-width:800px){.layout{grid-template-columns:1fr}}</style>
-<header><h1>PictoGlyph · inscription screening</h1>Development review only · not training approval</header><main><section><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button><button id="export" type="button">Export screening review CSV</button><span id="progress"></span><p id="status" role="status"></p><p id="storageStatus"></p></section><div class="layout"><section><h2 id="title">Museum image</h2><p id="imageStatus" role="status"></p><img id="image" alt="Museum candidate"><details><summary>Show catalogue and model scores (optional)</summary><pre id="details"></pre><a id="source" target="_blank" rel="noopener noreferrer">Museum catalogue</a></details></section><section><label for="reviewer">Reviewer name (required)</label><input id="reviewer" required placeholder="Enter your name once" autocomplete="off"><label for="notes">Notes (optional)</label><textarea id="notes" rows="5"></textarea><p>Does the visible image contain writing? Do not infer from title, department or model scores.</p><div id="decisions"></div><p id="feedback" role="status" aria-live="polite"></p><p id="saved"></p><small>Use Not reviewable if the image is missing or unusable. Export before closing. This review does not verify the object association, rights or sign identity.</small></section></div></main>
+<header><h1>PictoGlyph · inscription screening</h1>Development review only · not training approval</header><main><section><button id="prev" type="button">← Previous</button><button id="next" type="button">Save &amp; next →</button><button id="export" type="button">Export screening review CSV</button><span id="progress"></span><p id="status" role="status"></p><p id="storageStatus"></p></section><div class="layout"><section><h2 id="title">Museum image</h2><p id="imageStatus" role="status"></p><img id="image" alt="Museum candidate"><details><summary>Show catalogue and model scores (optional)</summary><pre id="details"></pre><a id="source" target="_blank" rel="noopener noreferrer">Museum catalogue</a></details></section><section><label for="reviewer">Reviewer name (required)</label><input id="reviewer" required placeholder="Enter your name once" autocomplete="off"><label for="notes">Notes (optional)</label><textarea id="notes" rows="5"></textarea><p>Does the visible image contain writing? Do not infer from title, department or model scores.</p><div id="decisions"></div><small>1–4 select · Enter / → save and next · ← previous</small><p id="feedback" role="status" aria-live="polite"></p><p id="saved"></p><small>Use Not reviewable if the image is missing or unusable. Export before closing. This review does not verify the object association, rights or sign identity.</small></section></div></main>
 <script type="application/json" id="payload">__DATA__</script>
 <script>
 'use strict';
@@ -290,12 +292,12 @@ const fields=['candidate_id','object_id','image_sha256','reviewer','decision','n
 const lookup=new Map(q.map(r=>[r.candidate_id,r]));
 const reviews=new Map();
 const storageKey='pictoglyph-screening-v2:__QUEUE_KEY__';
-let i=0,dirty=false,ready=false,token=0,storageAvailable=true;
+let i=0,dirty=false,ready=false,token=0,storageAvailable=true,selected=null;
 function persist(){
   try{
     localStorage.setItem(storageKey,JSON.stringify({reviewer:el('reviewer').value,index:i,reviews:[...reviews.values()],dirty}));
-    el('storageStatus').textContent='Progress saved in this browser. Export CSV for the experiment.';
-  }catch(e){storageAvailable=false;el('storageStatus').textContent='Browser storage unavailable. Export CSV before closing or refreshing.';}
+    storageAvailable=true;el('storageStatus').textContent='Progress saved in this browser. Export CSV for the experiment.';return true;
+  }catch(e){storageAvailable=false;el('storageStatus').textContent='Browser storage unavailable. Export CSV before closing or refreshing.';return false;}
 }
 function restore(){
   try{
@@ -308,18 +310,18 @@ function restore(){
   }catch(e){storageAvailable=false;}
 }
 for(const [j,choice] of choices.entries()){
-  const b=document.createElement('button');b.type='button';b.textContent=labels[j];b.dataset.decision=choice;b.addEventListener('click',()=>save(choice));el('decisions').append(b);
+  const b=document.createElement('button');b.type='button';b.textContent=`${j+1} · ${labels[j]}`;b.dataset.decision=choice;b.addEventListener('click',()=>select(choice));el('decisions').append(b);
 }
 function update(){
   el('progress').textContent=`${q.length?i+1:0}/${q.length} · ${reviews.size} reviewed`;
-  el('prev').disabled=i===0;el('next').disabled=i>=q.length-1;el('export').disabled=!reviews.size;
+  el('prev').disabled=i===0;el('next').disabled=!q.length||!selected||(!ready&&selected!=='NOT_REVIEWABLE');el('export').disabled=!reviews.size;
   const saved=q.length?reviews.get(q[i].candidate_id):null;
-  for(const b of el('decisions').children){b.disabled=!q.length;b.setAttribute('aria-pressed',String(saved?.decision===b.dataset.decision));}
+  for(const b of el('decisions').children){b.disabled=!q.length;b.setAttribute('aria-pressed',String(selected===b.dataset.decision));}
   el('saved').textContent=saved?`Saved: ${labels[choices.indexOf(saved.decision)]}`:'Not reviewed';
 }
 function load(){
   if(!q.length){el('imageStatus').textContent='No image candidates in this batch.';update();return;}
-  const r=q[i],saved=reviews.get(r.candidate_id);el('title').textContent=`Museum image ${i+1}`;
+  const r=q[i],saved=reviews.get(r.candidate_id);selected=saved?.decision||null;el('title').textContent=`Museum image ${i+1}`;
   el('details').parentElement.open=false;
   el('details').textContent=JSON.stringify({title:r.title,department:r.department,writing_cosine:r.writing_cosine,no_writing_cosine:r.no_writing_cosine,margin:r.screening_margin,metadata:r.catalogue_metadata,evidence:r.evidence},null,2);
   el('source').href=r.object_url;el('notes').value=saved?.notes||'';
@@ -331,18 +333,33 @@ function load(){
   if(img.complete){if(img.naturalWidth>0)loaded();else failed();}
   update();persist();
 }
-function save(decision){
+function select(decision){
+  if(!q.length||!choices.includes(decision))return;
+  selected=decision;el('feedback').textContent='';update();
+}
+function save(){
   if(!q.length)return;
+  const decision=selected;
+  if(!choices.includes(decision)){el('feedback').textContent='Choose a decision (1–4) first.';return;}
   const name=el('reviewer').value.trim();
   if(!name){el('feedback').textContent='Enter your reviewer name first, then choose a decision.';el('reviewer').focus();return;}
   if(!ready&&decision!=='NOT_REVIEWABLE'){el('feedback').textContent='The preview has not loaded. No decision recorded. Choose Not reviewable only if appropriate.';return;}
   const r=q[i];reviews.set(r.candidate_id,{candidate_id:r.candidate_id,object_id:r.object_id,image_sha256:r.image_sha256,reviewer:name,decision,notes:el('notes').value});dirty=true;
+  if(!persist()){update();el('feedback').textContent='Browser storage failed. Export the CSV now; do not continue until storage is available.';return;}
   el('status').textContent=`Saved image ${i+1}: ${labels[choices.indexOf(decision)]}.`;
   if(i<q.length-1){i++;load();}else{update();persist();el('feedback').textContent='Last image reached. Export your review CSV.';}
 }
 el('reviewer').addEventListener('input',persist);
 el('prev').addEventListener('click',()=>{if(i>0){i--;load();}});
-el('next').addEventListener('click',()=>{if(i<q.length-1){i++;load();}});
+el('next').addEventListener('click',save);
+window.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.target?.closest?.('input,textarea,select,[contenteditable],a,summary'))return;
+  if(!['1','2','3','4','Enter','ArrowRight','ArrowLeft'].includes(e.key))return;
+  e.preventDefault();if(e.repeat)return;
+  if(/^[1-4]$/.test(e.key))select(choices[Number(e.key)-1]);
+  else if(e.key==='ArrowLeft'){if(i>0){i--;load();}}
+  else save();
+});
 el('export').addEventListener('click',()=>{
   if(!reviews.size)return;
   const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
@@ -361,6 +378,53 @@ def write_viewer(output, queue, filename='index.html', embedded=None):
     payload = json.dumps(rows, ensure_ascii=True, allow_nan=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     html = VIEWER.replace('__QUEUE_KEY__', digest(queue)).replace('__DATA__', payload)
     (output / filename).write_text(html, encoding='utf-8')
+
+
+def upgrade_viewer(batch, filename='index.html'):
+    batch = Path(batch).resolve(strict=True)
+    if filename not in ('index.html', 'review-fixed.html'):
+        raise ValueError('Unsupported viewer filename')
+    summary = json.loads((batch / 'summary.json').read_text(encoding='utf-8'))
+    queue_path = batch / 'queue.json'
+    if c.sha(queue_path) != summary['queue_sha256']:
+        raise ValueError('Screening queue fingerprint mismatch')
+    queue = json.loads(queue_path.read_text(encoding='utf-8'))
+    if len(queue) != summary['sample_scored'] or len({r['candidate_id'] for r in queue}) != len(queue):
+        raise ValueError('Invalid screening queue count or duplicate candidate')
+    path = batch / filename
+    original = path.read_bytes()
+    old = original.decode('utf-8')
+    match = re.search(r'<script type="application/json" id="payload">(.*?)</script>', old, re.S)
+    key = 'pictoglyph-screening-v2:' + digest(queue)
+    if match is None or key not in old:
+        raise ValueError('Unrecognised viewer or review storage key; original unchanged')
+    rows = json.loads(match.group(1))
+    if len(rows) != len(queue):
+        raise ValueError('Viewer membership mismatch')
+    for row, expected in zip(rows, queue):
+        if {**row, 'preview': expected['preview']} != expected:
+            raise ValueError('Viewer membership or metadata mismatch')
+        if row['preview'] != expected['preview'] and not row['preview'].startswith('data:image/jpeg;base64,'):
+            raise ValueError('Unexpected preview reference')
+    html = VIEWER.replace('__QUEUE_KEY__', digest(queue)).replace('__DATA__', match.group(1))
+    backup = path.with_name(path.stem + '.before-keyboard.html')
+    if not backup.exists():
+        with backup.open('xb') as stream:
+            stream.write(original)
+    if path.read_bytes() != original or c.sha(queue_path) != summary['queue_sha256']:
+        raise ValueError('Viewer or queue changed during upgrade')
+    temp = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=batch, delete=False) as stream:
+            temp = Path(stream.name)
+            stream.write(html)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp, path)
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+    return {'status': 'REVIEW_KEYBOARD_UPGRADED', 'images': len(queue), 'queue_sha256': summary['queue_sha256'], 'viewer': str(path), 'backup': str(backup)}
 
 
 def repair_viewer(batch):
@@ -405,11 +469,16 @@ def main():
         assess.add_argument('--' + name, type=Path, required=True)
     repair = sub.add_parser('repair-viewer')
     repair.add_argument('--batch', type=Path, required=True)
+    upgrade = sub.add_parser('upgrade-viewer')
+    upgrade.add_argument('--batch', type=Path, required=True)
+    upgrade.add_argument('--filename', choices=('index.html', 'review-fixed.html'), default='index.html')
     args = parser.parse_args()
     if args.command == 'screen':
         result = screen(args.root, args.previous, args.output, args.score_cache, SiglipScreenEncoder(args.device), args.limit, args.seed, args.batch_size)
     elif args.command == 'evaluate':
         result = evaluate(args.batch, args.review, args.output)
+    elif args.command == 'upgrade-viewer':
+        result = upgrade_viewer(args.batch, args.filename)
     else:
         result = repair_viewer(args.batch)
     print(json.dumps(result, indent=2), flush=True)

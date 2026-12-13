@@ -141,6 +141,36 @@ class ScreeningTests(unittest.TestCase):
             s.repair_viewer(batch)
         self.assertFalse((batch / 'review-fixed.html').exists())
 
+    def test_upgrade_preserves_embedded_payload_queue_and_backup(self):
+        self.run_screen()
+        batch = self.base / 'run'
+        queue = json.loads((batch / 'queue.json').read_text())
+        embedded = {r['candidate_id']: 'data:image/jpeg;base64,AA==' for r in queue}
+        s.write_viewer(batch, queue, embedded=embedded)
+        original = (batch / 'index.html').read_bytes()
+        (batch / 'screening_review.csv').write_text('existing review')
+        before = {name: c.sha(batch / name) for name in ('queue.json', 'summary.json', 'screening_scores.csv', 'screening_review.csv')}
+        result = s.upgrade_viewer(batch)
+        self.assertEqual(result['images'], 4)
+        html = (batch / 'index.html').read_text()
+        self.assertIn('ArrowRight', html)
+        self.assertEqual(html.count('data:image/jpeg;base64,'), 4)
+        self.assertEqual(original, Path(result['backup']).read_bytes())
+        self.assertEqual(before, {name: c.sha(batch / name) for name in before})
+        s.upgrade_viewer(batch)
+        self.assertEqual(original, Path(result['backup']).read_bytes())
+        self.assertEqual(self.encoder.calls, 4)
+
+    def test_upgrade_rejects_changed_queue(self):
+        self.run_screen()
+        batch = self.base / 'run'
+        before = (batch / 'index.html').read_bytes()
+        with (batch / 'queue.json').open('a') as stream:
+            stream.write(' ')
+        with self.assertRaisesRegex(ValueError, 'fingerprint'):
+            s.upgrade_viewer(batch)
+        self.assertEqual(before, (batch / 'index.html').read_bytes())
+
     def test_cache_profile_isolation_and_input_safety(self):
         self.run_screen()
         self.encoder.profile['revision'] = 'new'
