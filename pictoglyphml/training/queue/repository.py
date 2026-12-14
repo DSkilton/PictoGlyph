@@ -56,7 +56,7 @@ class SQLiteJobRepository:
             self.event(con, job_id, 'PLANNED', {'instruction': instruction, 'trainer': trainer, 'dependencies': list(dependencies), 'parameters': parameters})
     def list(self):
         with self.connect() as con:
-            return [dict(row) for row in con.execute('SELECT id,title,priority,status,trainer,dependencies FROM jobs ORDER BY priority,created,id')]
+            return [dict(row) for row in con.execute("SELECT id,title,priority,status,trainer,dependencies FROM jobs ORDER BY CASE WHEN trainer='embedding' THEN 1 ELSE 0 END,priority,created,id")]
     def show(self, job_id):
         with self.connect() as con:
             row = con.execute('SELECT * FROM jobs WHERE id=?',(job_id,)).fetchone()
@@ -88,7 +88,7 @@ class SQLiteJobRepository:
     def ready_jobs(self):
         with self.connect() as con:
             states = dict(con.execute('SELECT id,status FROM jobs'))
-            return [Job.from_row(row) for row in con.execute("SELECT * FROM jobs WHERE status='READY' ORDER BY priority,created,id") if all(states.get(dep) in SUCCESS for dep in json.loads(row['dependencies']))]
+            return [Job.from_row(row) for row in con.execute("SELECT * FROM jobs WHERE status='READY' ORDER BY CASE WHEN trainer='embedding' THEN 1 ELSE 0 END,priority,created,id") if all(states.get(dep) in SUCCESS for dep in json.loads(row['dependencies']))]
 
     def has_running(self):
         with self.connect() as con:
@@ -104,6 +104,8 @@ class SQLiteJobRepository:
                 return False
             states = dict(con.execute('SELECT id,status FROM jobs'))
             if not all(states.get(dep) in SUCCESS for dep in job.dependencies):
+                return False
+            if job.trainer == "embedding" and any(all(states.get(dep) in SUCCESS for dep in json.loads(candidate[0])) for candidate in con.execute("SELECT dependencies FROM jobs WHERE status='READY' AND (trainer IS NULL OR trainer!='embedding')")):
                 return False
             con.execute("UPDATE jobs SET status='RUNNING' WHERE id=?", (job.id,))
             self.event(con, job.id, 'RUNNING', detail)

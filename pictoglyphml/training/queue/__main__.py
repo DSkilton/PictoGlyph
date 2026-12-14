@@ -3,6 +3,7 @@ import json
 import sqlite3
 from pathlib import Path
 from .resource_manager import ResourceBusy
+from .embedding_workload import EmbeddingWorkload, EMBEDDING, PRIORITY
 from . import QueueConfiguration, SQLiteJobRepository, TrainingScheduler, TrainerRegistry, ReleaseValidator, GPUResourceManager, TrainingWorker
 
 def main():
@@ -12,8 +13,22 @@ def main():
     parser.add_argument('--repo', type=Path, default=defaults.repository)
     parser.add_argument('--additional-lock', type=Path, action='append', default=[])
     commands = parser.add_subparsers(dest='action', required=True)
-    for name in ('seed', 'list', 'run-next'):
+    for name in ('seed', 'list'):
         commands.add_parser(name)
+    for name in ('run-next', 'drain'):
+        run = commands.add_parser(name)
+        run.add_argument('--include-p1', action='store_true')
+        if name == 'drain':
+            run.add_argument('--max-jobs', type=int, default=12)
+    embed = commands.add_parser('queue-embeddings')
+    embed.add_argument('id')
+    for name in ('data-root', 'inventory', 'recovered'):
+        embed.add_argument('--' + name, type=Path, required=True)
+    embed.add_argument('--reviewer', required=True)
+    embed.add_argument('--minutes', type=int, default=15)
+    embed.add_argument('--batch-size', type=int, default=16)
+    embed.add_argument('--noncommercial-research', action='store_true')
+    embed.add_argument('--confirm-local-inference', action='store_true', required=True)
     show = commands.add_parser('show')
     show.add_argument('id')
     add = commands.add_parser('add')
@@ -50,6 +65,19 @@ def main():
         elif args.action == 'list':
             for row in repository.list():
                 print(f'{row["priority"]:3} {row["status"]:14} {row["id"]:28} {row["title"]}')
+        elif args.action == 'queue-embeddings':
+            parameters = {'minutes': args.minutes, 'batch_size': args.batch_size}
+            if not 5 <= args.minutes <= 30 or not 1 <= args.batch_size <= 32:
+                raise ValueError('Use 5–30 minutes and batch size 1–32')
+            existing = {row['id'] for row in repository.list()}
+            if args.id not in existing:
+                repository.add(args.id, 'Optional local SigLIP2 inference', 'P1 only: audited local images, no downloads, no training approval', PRIORITY, EMBEDDING, parameters=parameters)
+            job = repository.get(args.id)
+            if job.parameters != parameters:
+                raise ValueError('Existing job parameters differ; use a new ID')
+            approval = EmbeddingWorkload(config).approval(job, args.data_root, args.inventory, args.recovered, args.reviewer, args.noncommercial_research)
+            repository.approve(job, approval)
+            print('P1 embedding job ready; no GPU work started.')
         elif args.action == 'show':
             print(json.dumps(repository.show(args.id), indent=2, ensure_ascii=False))
         elif args.action == 'add':
@@ -73,9 +101,18 @@ def main():
             repository.approve(job, approval)
             print(json.dumps(approval, indent=2))
         else:
-            result = TrainingScheduler(repository, registry, validator, GPUResourceManager(config), TrainingWorker(config)).run_next()
-            print(json.dumps(result, indent=2))
-            return int(result['status'] in {'FAILED', 'INTERRUPTED', 'REVIEW_REQUIRED'})
+            scheduler = TrainingScheduler(repository, registry, validator, GPUResourceManager(config), TrainingWorker(config))
+            limit = args.max_jobs if args.action == 'drain' else 1
+            if not 1 <= limit <= 100:
+                raise ValueError('max-jobs must be between 1 and 100')
+            for _ in range(limit):
+                result = scheduler.run_next(include_p1=args.include_p1)
+                print(json.dumps(result, indent=2))
+                if result['status'] not in {'COMPLETED', 'EARLY_STOPPED'}:
+                    return int(result['status'] in {'FAILED', 'INTERRUPTED', 'REVIEW_REQUIRED'})
+                report = result.get('embedding_report', {})
+                if report and report.get('records') == 0 and not any(job.trainer != EMBEDDING for job in repository.ready_jobs()):
+                    break
     except (ValueError, OSError, sqlite3.Error, KeyError, TypeError, ResourceBusy) as exc:
         parser.exit(1, f'Queue error: {exc}\n')
     return 0
