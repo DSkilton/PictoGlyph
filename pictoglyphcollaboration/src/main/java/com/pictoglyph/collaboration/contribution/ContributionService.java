@@ -32,6 +32,7 @@ public class ContributionService {
 
     @Transactional
     public View create(long actor,long observationId,int expectedSourceRevision,String field,ContributionDraft draft) {
+        requireActor(actor,false);
         draft.validate(field);
         requirePublished(observationId,expectedSourceRevision);
         long id=jdbc.queryForObject("INSERT INTO collaboration.metadata_contribution(observation_id,contributor_id,field_key) VALUES (?,?,?) RETURNING id",Long.class,observationId,actor,field);
@@ -42,6 +43,7 @@ public class ContributionService {
 
     @Transactional
     public View revise(long actor,long id,int expectedVersion,ContributionDraft draft) {
+        requireActor(actor,false);
         Locked row=owned(actor,id,expectedVersion);
         if (!Set.of("DRAFT","CHANGES_REQUESTED").contains(row.state())) throw conflict();
         requirePublished(row.observationId(),row.sourceRevision());
@@ -55,8 +57,9 @@ public class ContributionService {
 
     @Transactional
     public View submit(long actor,long id,int expectedVersion) {
+        requireActor(actor,false);
         Locked row=owned(actor,id,expectedVersion);
-        if (!Set.of("DRAFT","CHANGES_REQUESTED").contains(row.state())) throw conflict();
+        if (!row.state().equals("DRAFT")) throw conflict();
         requirePublished(row.observationId(),row.sourceRevision());
         advance(id,expectedVersion,"SUBMITTED");
         audit(actor,id,"CONTRIBUTION_SUBMITTED");
@@ -65,6 +68,7 @@ public class ContributionService {
 
     @Transactional
     public View withdraw(long actor,long id,int expectedVersion) {
+        requireActor(actor,false);
         Locked row=owned(actor,id,expectedVersion);
         if (!Set.of("DRAFT","CHANGES_REQUESTED","SUBMITTED").contains(row.state())) throw conflict();
         advance(id,expectedVersion,"WITHDRAWN");
@@ -74,6 +78,7 @@ public class ContributionService {
 
     @Transactional
     public View review(long reviewer,long id,int expectedVersion,String decision,String reason) {
+        requireActor(reviewer,true);
         if (!Set.of("ACCEPTED","REJECTED","CHANGES_REQUESTED","DISPUTED").contains(decision) || reason==null || reason.isBlank() || reason.length()>8000) throw new IllegalArgumentException("Invalid review");
         Locked row=lock(id);
         if (row.contributorId()==reviewer) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Cannot review your own contribution");
@@ -88,14 +93,28 @@ public class ContributionService {
 
     @Transactional(readOnly=true)
     public Page mine(long actor,long afterId,int limit) {
+        requireActor(actor,false);
         validatePage(afterId,limit);
         return page(jdbc.query(VIEW+" WHERE c.contributor_id=? AND c.id>? ORDER BY c.id LIMIT ?",rowMapper(),actor,afterId,limit+1),limit);
     }
 
     @Transactional(readOnly=true)
     public Page pending(long reviewer,long afterId,int limit) {
+        requireActor(reviewer,true);
         validatePage(afterId,limit);
         return page(jdbc.query(VIEW+" WHERE c.state='SUBMITTED' AND r.status='PUBLISHED' AND c.contributor_id<>? AND c.id>? ORDER BY c.id LIMIT ?",rowMapper(),reviewer,afterId,limit+1),limit);
+    }
+
+    private void requireActor(long actor,boolean review) {
+        boolean allowed=Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM collaboration.user_account a
+                JOIN collaboration.institution_domain d ON d.domain=a.email_domain AND d.institution_id=a.institution_id
+                JOIN collaboration.institution i ON i.id=a.institution_id
+                JOIN collaboration.user_role ur ON ur.account_id=a.id
+                WHERE a.id=? AND a.status='ACTIVE' AND a.email_verified_at IS NOT NULL AND a.approved_at IS NOT NULL
+                AND d.approved AND i.active AND (ur.role IN ('REVIEWER','ADMIN') OR (NOT ? AND ur.role='RESEARCHER')))
+                """,Boolean.class,actor,review));
+        if (!allowed) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Account not authorized");
     }
 
     private static void validatePage(long afterId,int limit) {
