@@ -56,3 +56,10 @@ tasks.register('contributionExport', JavaExec) {
     args providers.gradleProperty('releaseKey').orElse('').get(),
             providers.gradleProperty('exportFile').orElse('').get()
 }
+
+tasks.register('stageRuntime', Sync) {
+    dependsOn classes
+    into layout.buildDirectory.dir('stage')
+    from(sourceSets.main.output) { into 'classes' }
+    from(configurations.runtimeClasspath) { into 'lib' }
+}
