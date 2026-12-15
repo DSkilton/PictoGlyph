@@ -11,7 +11,7 @@ for name in owner runtime publisher exporter operator; do
   fi
 done
 for name in owner runtime publisher exporter operator; do
-  (set -o noclobber; openssl rand -hex 32 > "$COLLAB_SECRET_DIR/$name")
+  (set -o noclobber; printf '%s' "$(openssl rand -hex 32)" > "$COLLAB_SECRET_DIR/$name")
   chmod 444 "$COLLAB_SECRET_DIR/$name"
 done
 printf 'Created local staging secrets in the private directory. Never commit these files.\n'
