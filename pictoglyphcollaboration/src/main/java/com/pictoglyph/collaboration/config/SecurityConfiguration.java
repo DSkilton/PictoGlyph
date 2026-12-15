@@ -1,6 +1,7 @@
 package com.pictoglyph.collaboration.config;
 
 import com.pictoglyph.collaboration.identity.AccountDirectory;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -28,6 +29,7 @@ public class SecurityConfiguration {
         return http.authenticationProvider(provider)
                 .requestCache(cache -> cache.disable())
                 .authorizeHttpRequests(requests -> requests
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/resend", "/api/auth/verify-email", "/api/auth/request-reset", "/api/auth/reset-password").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/auth/profile", "/api/auth/specialisms").authenticated()
@@ -40,7 +42,8 @@ public class SecurityConfiguration {
                         .failureHandler((request, response, exception) -> response.setStatus(401)))
                 .logout(logout -> logout.logoutUrl("/api/auth/logout").invalidateHttpSession(true).deleteCookies("JSESSIONID")
                         .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)))
-                .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                        .accessDeniedHandler((request, response, exception) -> response.setStatus(HttpStatus.FORBIDDEN.value())))
                 .addFilterBefore(new AccountStatusFilter(accounts), AuthorizationFilter.class)
                 .build();
     }

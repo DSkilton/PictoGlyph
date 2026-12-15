@@ -41,3 +41,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:collaboration
+
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Isolated disposable staging smoke test
+        run: bash infrastructure/collaboration/staging-ci.sh

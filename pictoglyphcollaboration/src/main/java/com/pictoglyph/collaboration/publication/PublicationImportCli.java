@@ -43,9 +43,7 @@ public final class PublicationImportCli {
     }
 
     static String required(String name) {
-        String value=System.getenv(name);
-        if (value==null || value.isBlank()) throw new IllegalArgumentException("Missing environment variable "+name);
-        return value;
+        return com.pictoglyph.collaboration.operations.OperationSecrets.required(name);
     }
 
     static void importRelease(Connection connection,PublicationManifest manifest,String digest) throws Exception {

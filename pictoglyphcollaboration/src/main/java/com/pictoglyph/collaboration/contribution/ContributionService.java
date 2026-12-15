@@ -128,11 +128,7 @@ public class ContributionService {
     }
 
     private void requirePublished(long id,int revision) {
-        var found=jdbc.queryForList("""
-                SELECT o.id FROM collaboration.published_observation o JOIN collaboration.publication_release r ON r.id=o.release_id
-                WHERE o.id=? AND o.source_revision=? AND r.status='PUBLISHED' FOR SHARE OF r
-                """,Long.class,id,revision);
-        if (found.isEmpty()) throw conflict();
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("SELECT collaboration.require_published_observation(?,?)",Boolean.class,id,revision))) throw conflict();
     }
 
     private Locked lock(long id) {
