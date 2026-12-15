@@ -1,0 +1,39 @@
+name: pictoglyph-collaboration
+services:
+  gateway:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:${COLLAB_LOCAL_PORT:-8088}:8080"
+    volumes:
+      - ./infrastructure/collaboration/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infrastructure/collaboration/landing:/usr/share/nginx/html:ro
+    networks:
+      - edge
+    restart: "no"
+  database:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: pictoglyph_collaboration
+      POSTGRES_USER: collaboration_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/collaboration_db_password
+    secrets:
+      - collaboration_db_password
+    volumes:
+      - collaboration_data:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U collaboration_owner -d pictoglyph_collaboration"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: "no"
+networks:
+  edge: {}
+  data:
+    internal: true
+volumes:
+  collaboration_data: {}
+secrets:
+  collaboration_db_password:
+    file: ${COLLAB_DB_PASSWORD_FILE:?Set COLLAB_DB_PASSWORD_FILE to a private file outside the repository}
