@@ -29,6 +29,6 @@ export default function AuthScreen({signedIn}) {
             {error&&<p role="alert" className="error">{error}</p>}{message&&<p role="status">{message}</p>}
             <button className="portal-primary" disabled={busy}>{busy?'Working…':modes[mode]}</button>
         </form>
-        <div className="portal-actions" style={{marginTop:12}}>{Object.entries(modes).filter(([key])=>key!==mode).map(([key,title])=><button type="button" key={key} disabled={busy} onClick={()=>switchMode(key)}>{title}</button>)}</div>
+        <div className="portal-actions portal-auth-actions">{Object.entries(modes).filter(([key])=>key!==mode).map(([key,title])=><button type="button" key={key} disabled={busy} onClick={()=>switchMode(key)}>{title}</button>)}</div>
     </section>;
 }
