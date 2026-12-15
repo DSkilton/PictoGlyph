@@ -23,7 +23,9 @@ done
 curl -fsS "$base/api/auth/csrf" >/dev/null
 test "$(curl -s -o /dev/null -w '%{http_code}' "$base/api/catalogue/observations")" = 401
 test "$(curl -s -o /dev/null -w '%{http_code}' "$base/research/observations")" = 404
-test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/api/auth/register")" = 403
+status=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$base/api/auth/register")
+echo "Missing-CSRF registration response: $status"
+test "$status" = 403
 "${compose[@]}" run --rm operator institution-add 'CI fixture institution' example.ac.uk 'Synthetic CI domain; no email delivery'
 "${compose[@]}" exec -T database psql -v ON_ERROR_STOP=1 -U collaboration_owner -d pictoglyph_collaboration <<'SQL'
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
