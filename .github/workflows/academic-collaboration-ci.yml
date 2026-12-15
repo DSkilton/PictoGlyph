@@ -24,3 +24,20 @@ jobs:
           java-version: '21'
       - name: Backend and PostgreSQL migration tests
         run: bash pictoglyphapi/gradlew -p pictoglyphcollaboration test --no-daemon
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pictoglyphui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: pictoglyphui/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:collaboration
