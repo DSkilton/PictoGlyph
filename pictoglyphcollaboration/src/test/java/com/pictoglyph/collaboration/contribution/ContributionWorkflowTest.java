@@ -47,6 +47,7 @@ class ContributionWorkflowTest {
         jdbc.update("INSERT INTO collaboration.institution_domain(domain,institution_id,approved,approval_evidence) VALUES ('example.ac.uk',?,true,'Fixture')",institution);
         researcher=account("researcher@example.ac.uk",institution);
         reviewer=account("reviewer@example.ac.uk",institution);
+        jdbc.update("INSERT INTO collaboration.user_role(account_id,role) VALUES (?,'RESEARCHER'),(?,'REVIEWER'),(?,'REVIEWER')",researcher,researcher,reviewer);
         release=jdbc.queryForObject("INSERT INTO collaboration.publication_release(release_key,manifest_sha256,source_version) VALUES ('fixture',repeat('a',64),'test') RETURNING id",Long.class);
         observation=jdbc.queryForObject("INSERT INTO collaboration.published_observation(release_id,source_observation_id,source_revision,source_sha256,crop_sha256,script_key,source_citation,rights_evidence,metadata_assertions) VALUES (?,42,2,repeat('b',64),repeat('c',64),'egyptian-hieroglyphic','Fixture','Fixture rights','[]') RETURNING id",Long.class,release);
     }
