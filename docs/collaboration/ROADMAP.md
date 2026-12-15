@@ -15,7 +15,9 @@ The academic portal may run on the AI PC initially, or on the VPS later. It must
 - `ObservationController.java`, `ObservationEmbeddingController.java`, `ReviewedObservationImportController.java`: internal token-gated APIs. Do not forward or share their tokens with researchers.
 - `pictoglyphapi/sql/001_observation_foundation.sql` and `ObservationMigrationTest.java`: append-only revisions and PostgreSQL tests. Keep collaboration migrations separate.
 - Existing Spring Boot 3.3.5/Java 21 Gradle, JDBC/JPA, validation, JUnit and Testcontainers. Security and explicit migration runner still required. Production must not use development credentials, schema auto-update or seed settings.
-- React/Vite/Tailwind is the intended frontend. The expected frontend paths were not found on the audited main commit. Locate the current local/feature-branch frontend before deciding whether to reuse or add components.
+- `pictoglyphui/` is the existing React 19/Vite 7/Tailwind application. Reuse catalogue, crop, assertion, provenance and layout patterns in `src/App.jsx`, `src/styles.css`, and existing frontend tests. `observationProxy.js` and `vite.config.js` intentionally proxy localhost read-only calls with a private import token; never use that proxy or its token in the academic deployment. Build a separate public entry point with a session-authenticated API client.
+
+The public backend must have an explicit allowlisted controller boundary and no private ingestion/training component scanning. A separate small Spring Boot application in this repository is the preferred isolation boundary, sharing publication DTOs and validation patterns rather than running the private API in public mode.
 
 ## Ticket sequence
 
