@@ -39,7 +39,7 @@ class SchemaMigrationTest {
             statement.execute("UPDATE collaboration.metadata_contribution SET state='SUBMITTED',version=1 WHERE id=1");
             assertThrows(SQLException.class, () -> statement.execute("INSERT INTO collaboration.contribution_review(contribution_id,revision,contributor_id,reviewer_id,decision,reason) VALUES (1,1,1,1,'ACCEPTED','Self review')"));
             statement.execute("INSERT INTO collaboration.contribution_review(contribution_id,revision,contributor_id,reviewer_id,decision,reason) VALUES (1,1,1,2,'ACCEPTED','Independent fixture')");
-            assertThrows(SQLException.class, () -> statement.execute("UPDATE collaboration.contribution_review SET reason='changed' WHERE id=2"));
+            assertThrows(SQLException.class, () -> statement.execute("UPDATE collaboration.contribution_review SET reason='changed' WHERE contribution_id=1"));
         }
     }
 }
