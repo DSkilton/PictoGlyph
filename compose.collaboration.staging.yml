@@ -1,0 +1,136 @@
+name: pictoglyph-collaboration-staging
+x-backend: &backend-image
+  image: pictoglyph-collaboration-backend:local
+  build:
+    context: ./pictoglyphcollaboration
+  networks:
+    - data
+  read_only: true
+  tmpfs:
+    - /tmp
+  restart: "no"
+services:
+  database:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: pictoglyph_collaboration
+      POSTGRES_USER: collaboration_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/owner_password
+    secrets:
+      - owner_password
+    volumes:
+      - staging_data:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U collaboration_owner -d pictoglyph_collaboration"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: "no"
+  migrate:
+    <<: *backend-image
+    depends_on:
+      database:
+        condition: service_healthy
+    command: ["com.pictoglyph.collaboration.operations.MigrationCli"]
+    environment:
+      COLLAB_BOOTSTRAP_DB_URL: jdbc:postgresql://database:5432/pictoglyph_collaboration
+      COLLAB_BOOTSTRAP_DB_USER: collaboration_owner
+      COLLAB_BOOTSTRAP_DB_PASSWORD_FILE: /run/secrets/owner_password
+      COLLAB_RUNTIME_PASSWORD_FILE: /run/secrets/runtime_password
+      COLLAB_PUBLISHER_PASSWORD_FILE: /run/secrets/publisher_password
+      COLLAB_EXPORTER_PASSWORD_FILE: /run/secrets/exporter_password
+      COLLAB_OPERATOR_PASSWORD_FILE: /run/secrets/operator_password
+    secrets:
+      - owner_password
+      - runtime_password
+      - publisher_password
+      - exporter_password
+      - operator_password
+  backend:
+    <<: *backend-image
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - edge
+      - data
+    environment:
+      COLLAB_DB_URL: jdbc:postgresql://database:5432/pictoglyph_collaboration
+      COLLAB_DB_USER: pictoglyph_collaboration_app
+      COLLAB_BIND_ADDRESS: 0.0.0.0
+      COLLAB_COOKIE_SECURE: "false"
+      COLLAB_REGISTRATION_ENABLED: "false"
+    secrets:
+      - source: runtime_password
+        target: COLLAB_DB_PASSWORD
+  gateway:
+    build:
+      context: ./pictoglyphui
+      dockerfile: Dockerfile.collaboration
+    ports:
+      - "127.0.0.1:${COLLAB_LOCAL_PORT:-8088}:8080"
+    depends_on:
+      backend:
+        condition: service_started
+    networks:
+      - edge
+    restart: "no"
+  operator:
+    <<: *backend-image
+    profiles: ["operations"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    entrypoint: ["java","-cp","/app/classes:/app/lib/*","com.pictoglyph.collaboration.operations.AcademicOperatorCli"]
+    command: ["help"]
+    environment:
+      COLLAB_OPERATOR_DB_URL: jdbc:postgresql://database:5432/pictoglyph_collaboration
+      COLLAB_OPERATOR_DB_USER: pictoglyph_collaboration_operator
+      COLLAB_OPERATOR_DB_PASSWORD_FILE: /run/secrets/operator_password
+    secrets:
+      - operator_password
+  publisher:
+    <<: *backend-image
+    profiles: ["operations"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    entrypoint: ["java","-cp","/app/classes:/app/lib/*","com.pictoglyph.collaboration.publication.PublicationImportCli"]
+    environment:
+      COLLAB_PUBLISH_DB_URL: jdbc:postgresql://database:5432/pictoglyph_collaboration
+      COLLAB_PUBLISH_DB_USER: pictoglyph_collaboration_publisher
+      COLLAB_PUBLISH_DB_PASSWORD_FILE: /run/secrets/publisher_password
+    secrets:
+      - publisher_password
+  exporter:
+    <<: *backend-image
+    profiles: ["operations"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    entrypoint: ["java","-cp","/app/classes:/app/lib/*","com.pictoglyph.collaboration.publication.ContributionExportCli"]
+    environment:
+      COLLAB_EXPORT_DB_URL: jdbc:postgresql://database:5432/pictoglyph_collaboration
+      COLLAB_EXPORT_DB_USER: pictoglyph_collaboration_exporter
+      COLLAB_EXPORT_DB_PASSWORD_FILE: /run/secrets/exporter_password
+    secrets:
+      - exporter_password
+networks:
+  edge: {}
+  data:
+    internal: true
+volumes:
+  staging_data: {}
+secrets:
+  owner_password:
+    file: ${COLLAB_SECRET_DIR:?Set COLLAB_SECRET_DIR}/owner
+  runtime_password:
+    file: ${COLLAB_SECRET_DIR:?Set COLLAB_SECRET_DIR}/runtime
+  publisher_password:
+    file: ${COLLAB_SECRET_DIR:?Set COLLAB_SECRET_DIR}/publisher
+  exporter_password:
+    file: ${COLLAB_SECRET_DIR:?Set COLLAB_SECRET_DIR}/exporter
+  operator_password:
+    file: ${COLLAB_SECRET_DIR:?Set COLLAB_SECRET_DIR}/operator
