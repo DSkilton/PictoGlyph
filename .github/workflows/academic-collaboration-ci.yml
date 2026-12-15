@@ -1,17 +1,13 @@
 name: Academic collaboration checks
 
 on:
-  push:
-    branches:
-      - feature/academic-collaboration
-      - feature/academic-collaboration-56-schema
-      - feature/academic-collaboration-57-authentication
-      - feature/academic-collaboration-58-contributions
-      - feature/academic-collaboration-59-frontend
-      - feature/academic-collaboration-60-release
   pull_request:
     branches:
       - feature/academic-collaboration
+
+concurrency:
+  group: academic-collaboration-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
