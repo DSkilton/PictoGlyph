@@ -31,3 +31,9 @@ management:
     web:
       exposure:
         include: health
+
+collaboration:
+  registration:
+    enabled: ${COLLAB_REGISTRATION_ENABLED:false}
+  mail:
+    from: ${COLLAB_MAIL_FROM:}
