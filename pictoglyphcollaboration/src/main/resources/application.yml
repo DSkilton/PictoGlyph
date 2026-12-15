@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: pictoglyphcollaboration
+  datasource:
+    url: ${COLLAB_DB_URL}
+    username: ${COLLAB_DB_USER}
+    password: ${COLLAB_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+  flyway:
+    enabled: false
+    default-schema: collaboration
+    schemas: collaboration
+    locations: classpath:db/migration
+    clean-disabled: true
+server:
+  address: ${COLLAB_BIND_ADDRESS:127.0.0.1}
+  port: ${COLLAB_PORT:8089}
+  error:
+    include-message: never
+    include-stacktrace: never
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        secure: ${COLLAB_COOKIE_SECURE:true}
+        same-site: strict
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

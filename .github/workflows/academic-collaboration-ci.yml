@@ -1,0 +1,26 @@
+name: Academic collaboration checks
+
+on:
+  pull_request:
+    branches:
+      - feature/academic-collaboration
+
+concurrency:
+  group: academic-collaboration-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Backend and PostgreSQL migration tests
+        run: bash pictoglyphapi/gradlew -p pictoglyphcollaboration test --no-daemon
