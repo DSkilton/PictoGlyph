@@ -39,3 +39,20 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+tasks.register('publicationImport', JavaExec) {
+    group = 'collaboration operations'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.pictoglyph.collaboration.publication.PublicationImportCli'
+    args providers.gradleProperty('publicationMode').orElse('validate').get(),
+            providers.gradleProperty('publicationManifest').orElse('').get(),
+            providers.gradleProperty('publicationSha256').orElse('').get()
+}
+
+tasks.register('contributionExport', JavaExec) {
+    group = 'collaboration operations'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.pictoglyph.collaboration.publication.ContributionExportCli'
+    args providers.gradleProperty('releaseKey').orElse('').get(),
+            providers.gradleProperty('exportFile').orElse('').get()
+}
