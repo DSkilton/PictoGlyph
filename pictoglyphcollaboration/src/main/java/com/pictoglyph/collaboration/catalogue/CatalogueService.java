@@ -51,6 +51,12 @@ public class CatalogueService {
             parameters.add(script);
         }
         if (missingField != null) {
+            switch (missingField) {
+                case "script" -> sql.append(" AND o.script_key IS NULL");
+                case "language" -> sql.append(" AND o.language_name IS NULL");
+                case "symbol_identity" -> sql.append(" AND o.symbol_code IS NULL");
+                default -> {}
+            }
             sql.append("""
                      AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(o.metadata_assertions) a
                      WHERE a->>'field'=? AND a->'value' IS NOT NULL AND a->'value'<>'null'::jsonb
