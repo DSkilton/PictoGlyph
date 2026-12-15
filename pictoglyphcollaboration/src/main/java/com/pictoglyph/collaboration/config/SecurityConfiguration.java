@@ -30,7 +30,8 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/resend", "/api/auth/verify-email", "/api/auth/request-reset", "/api/auth/reset-password").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/auth/profile", "/api/auth/specialisms").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/auth/profile").authenticated()
                         .requestMatchers("/api/catalogue/**", "/api/contributions/**").hasAnyRole("RESEARCHER", "REVIEWER", "ADMIN")
                         .requestMatchers("/api/reviews/**").hasAnyRole("REVIEWER", "ADMIN")
                         .anyRequest().denyAll())
