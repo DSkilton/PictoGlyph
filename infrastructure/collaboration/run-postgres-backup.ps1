@@ -13,7 +13,7 @@ $ssh = (Get-Command ssh.exe -ErrorAction Stop).Source
 $prior = $env:RESTIC_PASSWORD_COMMAND
 try {
     $env:RESTIC_PASSWORD_COMMAND = 'powershell.exe -NoProfile -NonInteractive -File "' + $helper + '"'
-    & $restic -r $Repository backup --host pictoglyph-academic-vps --tag pictoglyph-academic-db --stdin-filename pictoglyph_collaboration.dump --stdin-from-command -- $ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o "UserKnownHostsFile=$KnownHostsFile" -i $IdentityFile -p 64321 pgbackup@vps-695eb287.vps.ovh.net
+    & $restic -r $Repository --retry-lock 5m backup --host pictoglyph-academic-vps --tag pictoglyph-academic-db --stdin-filename pictoglyph_collaboration.dump --stdin-from-command -- $ssh -n -T -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o "UserKnownHostsFile=$KnownHostsFile" -i $IdentityFile -p 64321 pgbackup@vps-695eb287.vps.ovh.net backup
     if ($LASTEXITCODE -ne 0) { throw "PictoGlyph backup failed: restic exit $LASTEXITCODE" }
 } finally {
     if ($null -eq $prior) { Remove-Item Env:RESTIC_PASSWORD_COMMAND -ErrorAction SilentlyContinue } else { $env:RESTIC_PASSWORD_COMMAND = $prior }
