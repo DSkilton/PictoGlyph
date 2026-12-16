@@ -16,6 +16,10 @@ public class ObservationEmbeddingController {
     private final ObservationEmbeddingService service;
     private final boolean enabled;
     private final String token;
+    @Value("${pictoglyph.observations.local-read-enabled:false}")
+    private boolean localReadEnabled;
+    @Value("${server.address:}")
+    private String serverAddress;
 
     public ObservationEmbeddingController(ObservationEmbeddingService service,@Value("${pictoglyph.observations.enabled:false}") boolean enabled,@Value("${pictoglyph.research-import.token:}") String token) {
         this.service=service;
@@ -34,14 +38,19 @@ public class ObservationEmbeddingController {
 
     @GetMapping("/embeddings")
     public List<ObservationEmbeddingRepository.Stored> list(@RequestHeader(value=TOKEN,required=false) String supplied,@PathVariable long id,@PathVariable int revision) {
-        access(supplied);
+        readAccess(supplied);
         return service.list(id,revision);
     }
 
     @GetMapping("/similar")
     public ObservationEmbeddingService.Similarity similar(@RequestHeader(value=TOKEN,required=false) String supplied,@PathVariable long id,@PathVariable int revision,@RequestParam String profileKey,@RequestParam(defaultValue="10") int limit) {
-        access(supplied);
+        readAccess(supplied);
         return service.similar(id,revision,profileKey,limit);
+    }
+
+    private void readAccess(String supplied) {
+        if (enabled && LocalObservationReadAccess.allowed(localReadEnabled, serverAddress)) return;
+        access(supplied);
     }
 
     private void access(String supplied) {
