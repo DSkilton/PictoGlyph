@@ -6,6 +6,8 @@
 !postcss.config.js
 !src/
 !src/styles.css
+!src/shared/
+!src/shared/**
 !collaboration/
 !collaboration/**
 !Dockerfile.collaboration

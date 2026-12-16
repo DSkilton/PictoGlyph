@@ -51,3 +51,15 @@ Test restoration in a new isolated disposable PostgreSQL cluster before relying 
 - Review real publication manifest, staging results and frozen MSc dataset invariants. Obtain explicit owner authorization before enabling registration, tunnel, emails, external users or DNS changes.
 
 No go-live approval has been granted by the mere existence of this code.
+
+## Laptop-only synthetic reviewer
+
+From the repository root in WSL/Linux with Docker Compose, run:
+
+```sh
+bash infrastructure/collaboration/start-local-reviewer.sh
+```
+
+This starts a separate Compose project named `pictoglyph-collaboration-laptop-review` with its own database volume and secrets, creates a synthetic reviewer, and checks login and reviewer access before printing the password. It does not enrol a real academic or send email. It needs port 8088 available; stop other collaboration staging stacks first if necessary, without deleting their data. Re-running reuses existing secrets and the fixture account, and never resets its password. It does not seed any published observations or pending contributions. Do not use this project for external deployment or real academic data.
+
+To use the combined local UI in Windows PowerShell, set `$env:PICTOGLYPH_COLLABORATION_STAGING = '1'` before `npm run dev` in pictoglyphui. Open http://127.0.0.1:3000 and choose Academic. The standalone staging portal at http://127.0.0.1:8088 also works independently. Stop this particular stack using the same secret directory and `docker compose -p pictoglyph-collaboration-laptop-review -f compose.collaboration.staging.yml down` (without -v).
