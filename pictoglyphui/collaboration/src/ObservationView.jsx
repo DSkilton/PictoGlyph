@@ -4,14 +4,14 @@ import EvidenceAssertions from '../../src/shared/EvidenceAssertions.jsx';
 import {api} from './api.js';
 import {fields,label,valueText,proposedValue} from './fields.js';
 
-export function ObservationImage({observation,large=false}) {
-    return <SignImage src={observation.hasImage ? api.image(observation.id) : null} alt={observation.symbolCode ? 'Published sign '+observation.symbolCode : 'Published sign observation '+observation.sourceObservationId} large={large} unavailable="No cleared image" />;
+export function ObservationImage({observation,large=false,client=api}) {
+    return <SignImage src={observation.hasImage ? client.image(observation.id) : null} alt={observation.symbolCode ? 'Published sign '+observation.symbolCode : 'Published sign observation '+observation.sourceObservationId} large={large} unavailable="No cleared image" />;
 }
 
-export function ObservationEvidence({observation}) {
+export function ObservationEvidence({observation,client=api}) {
     return <><div className="row spread"><h2>Observation #{observation.sourceObservationId}</h2><span className="portal-badge">Revision {observation.sourceRevision}</span></div>
         <p>{observation.scriptName||observation.scriptKey||'Script not recorded'} · {observation.symbolCode||'Sign not assigned'}</p>
-        <ObservationImage key={observation.id} observation={observation} large/>
+        <ObservationImage key={observation.id} observation={observation} large client={client}/>
         <dl><dt>Release</dt><dd>{observation.releaseKey}</dd><dt>Language</dt><dd>{observation.languageName||'Not recorded'}</dd><dt>Source</dt><dd>{observation.sourceCitation}</dd><dt>Rights</dt><dd>{observation.rightsEvidence}</dd><dt>Source hash</dt><dd className="hash">{observation.sourceSha256}</dd><dt>Crop hash</dt><dd className="hash">{observation.cropSha256}</dd></dl>
         <h3>Published metadata assertions</h3><EvidenceAssertions items={observation.metadataAssertions} label={label} statusLabel={label} valueText={valueText} emptyMessage="No assertions in this published revision." />
         <p className="portal-notice">Contributions are separate assertions. They never overwrite this source revision or automatically approve data for training.</p></>;

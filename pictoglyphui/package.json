@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:preview": "vite --mode academic-preview",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",

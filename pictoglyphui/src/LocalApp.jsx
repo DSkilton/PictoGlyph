@@ -2,6 +2,9 @@ import React, {useState} from 'react';
 import ResearchApp from './App.jsx';
 import AcademicApp from '../collaboration/src/App.jsx';
 import SignReview from './SignReview.jsx';
+import {createAcademicPreviewClient} from './academicPreview.js';
+
+const previewClient = import.meta.env.DEV && import.meta.env.MODE === 'academic-preview' ? createAcademicPreviewClient() : undefined;
 
 export default function LocalApp() {
     const [workspace, setWorkspace] = useState('research');
@@ -15,5 +18,5 @@ export default function LocalApp() {
         <button type="button" aria-pressed={workspace === 'academic'} onClick={() => select('academic')}>Academic</button>
     </nav>;
     if (workspace === 'sign-review') return <SignReview workspaceSwitch={workspaceSwitch} />;
-    return workspace === 'research' ? <ResearchApp workspaceSwitch={workspaceSwitch} /> : <AcademicApp workspaceSwitch={workspaceSwitch} />;
+    return workspace === 'research' ? <ResearchApp workspaceSwitch={workspaceSwitch} /> : <AcademicApp workspaceSwitch={workspaceSwitch} previewClient={previewClient} />;
 }
