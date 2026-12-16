@@ -23,6 +23,25 @@ public class RegistrationService {
     @Transactional
     public Optional<Delivery> register(String emailInput, String displayName, String password) {
         AcademicEmail email = AcademicEmail.parse(emailInput);
+        return createPending(email, displayName, password).flatMap(id -> issue(id, email.address(), VERIFY_EMAIL));
+    }
+
+    @Transactional
+    public boolean registerInvited(String emailInput, String displayName, String password, String code) {
+        AcademicEmail email = AcademicEmail.parse(emailInput);
+        String digest = VerificationToken.digest(code);
+        int consumed = jdbc.update("""
+                UPDATE collaboration.account_invitation SET consumed_at=now()
+                WHERE digest=? AND email=? AND consumed_at IS NULL AND expires_at>now()
+                """, digest, email.address());
+        if (consumed != 1) return false;
+        long id = createPending(email, displayName, password).orElseThrow(() -> new IllegalArgumentException("Account unavailable"));
+        jdbc.update("UPDATE collaboration.user_account SET status='PENDING_APPROVAL',email_verified_at=now() WHERE id=?", id);
+        audit(id, "INVITATION_VERIFIED");
+        return true;
+    }
+
+    private Optional<Long> createPending(AcademicEmail email, String displayName, String password) {
         PasswordPolicy.validate(password);
         if (displayName == null || displayName.isBlank() || displayName.length() > 200) throw new IllegalArgumentException("Invalid name");
         List<Long> ids = jdbc.queryForList("""
@@ -37,7 +56,7 @@ public class RegistrationService {
         jdbc.update("INSERT INTO collaboration.researcher_profile(account_id,display_name) VALUES (?,?)", id, displayName.strip());
         jdbc.update("INSERT INTO collaboration.user_role(account_id,role) VALUES (?,'RESEARCHER')", id);
         audit(id, "ACCOUNT_REGISTERED");
-        return issue(id, email.address(), VERIFY_EMAIL);
+        return Optional.of(id);
     }
 
     @Transactional

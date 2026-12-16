@@ -23,6 +23,7 @@ export function createClient(fetcher=fetch) {
         return request(path+(params.size?'?'+params.toString():''),{signal});
     }
     return {
+        capabilities: signal=>request('/api/auth/capabilities',{signal}),
         me: signal=>request('/api/auth/me',{signal}),
         login: (email,password)=>write('/api/auth/login',{username:email,password},'POST',true),
         logout: ()=>write('/api/auth/logout',{}),

@@ -1,0 +1,6 @@
+# Owner-controlled preview only. Keep Caddy access gate enabled.
+services:
+  backend:
+    environment:
+      COLLAB_INVITATION_ENABLED: "true"
+      COLLAB_REGISTRATION_ENABLED: "false"

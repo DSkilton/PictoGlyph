@@ -1,6 +1,7 @@
 package com.pictoglyph.collaboration.operations;
 
 import com.pictoglyph.collaboration.identity.AcademicEmail;
+import com.pictoglyph.collaboration.identity.VerificationToken;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.util.Locale;
@@ -10,7 +11,7 @@ public final class AcademicOperatorCli {
 
     public static void main(String[] args) throws Exception {
         if (args.length==0 || args[0].equals("help")) {
-            System.out.println("Commands: institution-add <name> <exact-domain> <approval-evidence>; accounts-pending; account-approve <id>; account-suspend <id>; reviewer-add <id>; reviewer-remove <id>; specialism-add <name>; domain-disable <exact-domain>");
+            System.out.println("Commands: institution-add <name> <exact-domain> <approval-evidence>; invitation-issue <exact-email> <mailbox-delivery-evidence>; accounts-pending; account-approve <id>; account-suspend <id>; reviewer-add <id>; reviewer-remove <id>; specialism-add <name>; domain-disable <exact-domain>");
             return;
         }
         try(var connection=DriverManager.getConnection(OperationSecrets.required("COLLAB_OPERATOR_DB_URL"),OperationSecrets.required("COLLAB_OPERATOR_DB_USER"),OperationSecrets.required("COLLAB_OPERATOR_DB_PASSWORD"))) {
@@ -19,6 +20,7 @@ public final class AcademicOperatorCli {
             try {
                 switch(args[0]) {
                     case "institution-add" -> {length(args,4);institution(connection,args[1],args[2],args[3]);}
+                    case "invitation-issue" -> {length(args,3);invite(connection,args[1],args[2]);}
                     case "accounts-pending" -> {length(args,1);pending(connection);}
                     case "account-approve" -> {length(args,2);account(connection,Long.parseLong(args[1]),true);}
                     case "account-suspend" -> {length(args,2);account(connection,Long.parseLong(args[1]),false);}
@@ -45,6 +47,27 @@ public final class AcademicOperatorCli {
         }
         audit(c,"INSTITUTION_APPROVED","INSTITUTION",id);
         System.out.println("Institution approved: "+id);
+    }
+
+    private static void invite(Connection c,String address,String evidence)throws Exception {
+        AcademicEmail email=AcademicEmail.parse(address);
+        if(evidence.isBlank()||evidence.length()>2000)throw new IllegalArgumentException("Record the independent mailbox delivery plan");
+        String token=VerificationToken.generate();
+        try(var s=c.prepareStatement("""
+                INSERT INTO collaboration.account_invitation(digest,email,delivery_evidence,expires_at)
+                SELECT ?,?, ?,now()+interval '30 minutes' FROM collaboration.institution_domain d
+                JOIN collaboration.institution i ON i.id=d.institution_id
+                WHERE d.domain=? AND d.approved AND i.active
+                AND NOT EXISTS(SELECT 1 FROM collaboration.user_account WHERE email=?)
+                """)){
+            s.setString(1,VerificationToken.digest(token));s.setString(2,email.address());s.setString(3,evidence);s.setString(4,email.domain());s.setString(5,email.address());
+            if(s.executeUpdate()!=1)throw new IllegalArgumentException("Account or institutional domain unavailable");
+        }
+        try(var s=c.prepareStatement("UPDATE collaboration.account_invitation SET consumed_at=now() WHERE email=? AND digest<>? AND consumed_at IS NULL")){
+            s.setString(1,email.address());s.setString(2,VerificationToken.digest(token));s.executeUpdate();
+        }
+        System.out.println("Deliver this single-use invitation only to the exact academic mailbox: "+email.address());
+        System.out.println(token);
     }
 
     private static void pending(Connection c)throws Exception {

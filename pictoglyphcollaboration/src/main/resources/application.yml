@@ -37,5 +37,6 @@ management:
 collaboration:
   registration:
     enabled: ${COLLAB_REGISTRATION_ENABLED:false}
+    invitations: ${COLLAB_INVITATION_ENABLED:false}
   mail:
     from: ${COLLAB_MAIL_FROM:}
