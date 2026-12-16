@@ -25,7 +25,7 @@ Expect only 127.0.0.1:8090 -> 8080 in the rendered Compose config and no existin
 
 ## Caddy and DNS (not activated)
 
-Select a hostname controlled by the owner. Caddyfile.example contains only an example site block. Do not use the example hostname literally. Back up the existing Caddyfile and preserve both Teesside Bytes site blocks. Once all launch gates are complete, set the chosen DNS record to the VPS, add the new site block pointing to 127.0.0.1:8090, validate the full file with `sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`, then reload with `sudo systemctl reload caddy`. Verify both existing sites and the new site. Caddy handles HTTPS automatically with valid DNS and public connectivity. Do not publish a route merely to test local configuration.
+The owner intends to register pictoglyph.co.uk. The proposed academic hostname is academic.pictoglyph.co.uk; ownership and DNS are not yet verified. Caddyfile.example contains the proposed site block. Do not activate it until approval and all launch gates are satisfied. Back up the existing Caddyfile and preserve both Teesside Bytes site blocks. Once all launch gates are complete, set the chosen DNS record to the VPS, add the new site block pointing to 127.0.0.1:8090, validate the full file with `sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`, then reload with `sudo systemctl reload caddy`. Verify both existing sites and the new site. Caddy handles HTTPS automatically with valid DNS and public connectivity. Do not publish a route merely to test local configuration.
 
 ## Before opening academic access
 
@@ -47,3 +47,7 @@ References:
 - https://docs.docker.com/reference/compose-file/merge/
 - https://caddyserver.com/docs/quick-starts/https
 - https://caddyserver.com/docs/caddyfile/directives/reverse_proxy
+
+## Existing backup integration
+
+See [BACKUP.md](BACKUP.md). Reuse the verified Teesside Bytes Windows/Restic arrangement with a separate PostgreSQL export key and snapshot tag. Do not install a second Restic repository or backup scheduler on the VPS merely because restic is absent there. Verify the existing job is still healthy before extending it.
