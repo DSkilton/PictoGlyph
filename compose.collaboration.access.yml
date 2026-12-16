@@ -1,0 +1,7 @@
+# Opt-in HTTPS-origin settings; this does not create or enable a public tunnel.
+# Use a separate pilot project and secrets, never the laptop fixture database.
+services:
+  backend:
+    environment:
+      COLLAB_COOKIE_SECURE: "true"
+      COLLAB_REGISTRATION_ENABLED: "false"
