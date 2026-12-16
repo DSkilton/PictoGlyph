@@ -16,3 +16,9 @@ Dev server binds 127.0.0.1:3010 and proxies /api only to the isolated backend at
 The portal includes academic registration/verification/reset, login/logout, researcher profile, catalogue with pinned-release pagination and missing-metadata filtering, evidence views, draft/revision/submit/withdraw, and independent review. Admin provisioning is not exposed over HTTP; it remains an operator/MFA gate. ORCID is format/checksum-validated but self-declared; it does not authenticate expertise.
 
 Build output is dist-collaboration. The existing private app and its scripts are preserved. CI builds the portal and runs the UI unit tests; a real browser end-to-end run is still required before external access.
+
+## Shared frontend, isolated deployment
+
+For trusted local development, `npm run dev` on port 3000 now offers a Research/Academic workspace switch. Only the selected workspace is mounted. The private read-only observation proxy continues to require its local import token; the academic routes proxy to the isolated collaboration backend using session/CSRF authentication. The local switch is not an authentication mechanism and does not grant academic users private access. Switching workspaces discards unsaved form state.
+
+The standalone academic build and port 3010 development entry remain academic-only; the public Docker build copies only shared presentation components and academic source, never the local workspace, private API client or import-token proxy. Do not deploy the combined local build or expose port 3000. Shared header, sign image and evidence assertion components use the same styling in both workspaces. No backend permissions, routes or databases have changed.
