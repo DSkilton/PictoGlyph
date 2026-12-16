@@ -12,6 +12,7 @@ cleanup() {
   rm -rf "$work"
 }
 trap cleanup EXIT
+bash -n infrastructure/collaboration/pg-academic-export.sh
 bash infrastructure/collaboration/create-local-secrets.sh
 "${compose[@]}" config --quiet
 "${compose[@]}" up --build -d
