@@ -74,6 +74,8 @@ public final class MigrationCli {
             s.execute("GRANT INSERT ON collaboration.user_role,collaboration.researcher_profile,collaboration.account_token,collaboration.researcher_specialism,collaboration.contribution_revision,collaboration.contribution_evidence,collaboration.contribution_review,collaboration.audit_event TO "+APP);
             s.execute("GRANT UPDATE(display_name,orcid,biography,updated_at) ON collaboration.researcher_profile TO "+APP);
             s.execute("GRANT UPDATE(consumed_at) ON collaboration.account_token TO "+APP);
+            s.execute("GRANT SELECT,UPDATE(consumed_at) ON collaboration.account_invitation TO "+APP);
+            s.execute("GRANT SELECT,INSERT,UPDATE(consumed_at) ON collaboration.account_invitation TO "+OPERATOR);
             s.execute("GRANT DELETE ON collaboration.researcher_specialism TO "+APP);
             s.execute("GRANT INSERT(observation_id,contributor_id,field_key),UPDATE(state,version) ON collaboration.metadata_contribution TO "+APP);
             s.execute("GRANT EXECUTE ON FUNCTION collaboration.require_published_observation(bigint,integer) TO "+APP);

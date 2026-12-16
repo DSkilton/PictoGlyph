@@ -31,7 +31,12 @@ done
 status=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$base/api/auth/register")
 echo "Missing-CSRF registration response: $status"
 test "$status" = 403
+curl -fsS "$base/api/auth/capabilities" | python3 -c 'import json,sys; assert json.load(sys.stdin)["registrationMode"]=="disabled"'
 "${compose[@]}" run --rm operator institution-add 'CI fixture institution' example.ac.uk 'Synthetic CI domain; no email delivery'
+invite_output=$("${compose[@]}" run --rm operator invitation-issue invited@example.ac.uk 'Synthetic CI; never delivered')
+invite_code="$(printf '%s\n' "$invite_output" | tail -1)"
+test "${#invite_code}" = 43
+"${compose[@]}" exec -T database psql -At -U collaboration_owner -d pictoglyph_collaboration -c "SELECT count(*) FROM collaboration.account_invitation WHERE email='invited@example.ac.uk' AND consumed_at IS NULL" | grep -qx 1
 "${compose[@]}" exec -T database psql -v ON_ERROR_STOP=1 -U collaboration_owner -d pictoglyph_collaboration <<'SQL'
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 INSERT INTO collaboration.user_account(email,email_domain,institution_id,password_hash,email_verified_at,status)

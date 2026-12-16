@@ -16,19 +16,27 @@ public class AcademicMail {
     private static final Logger LOGGER = LoggerFactory.getLogger(AcademicMail.class);
     private final ObjectProvider<JavaMailSender> sender;
     private final boolean enabled;
+    private final boolean invitations;
     private final String from;
     private final String host;
 
     public AcademicMail(ObjectProvider<JavaMailSender> sender, @Value("${collaboration.registration.enabled:false}") boolean enabled,
-                        @Value("${collaboration.mail.from:}") String from, @Value("${spring.mail.host:}") String host) {
+                        @Value("${collaboration.mail.from:}") String from, @Value("${spring.mail.host:}") String host,
+                        @Value("${collaboration.registration.invitations:false}") boolean invitations) {
         this.sender = sender;
         this.enabled = enabled;
         this.from = from;
         this.host = host;
+        this.invitations = invitations;
+    }
+
+    public String registrationMode() {
+        if (invitations) return "invitation";
+        return enabled && !from.isBlank() && !host.isBlank() && sender.getIfAvailable() != null ? "email" : "disabled";
     }
 
     public void requireEnabled() {
-        if (!enabled || from.isBlank() || host.isBlank() || sender.getIfAvailable() == null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Academic registration is not enabled");
+        if (!registrationMode().equals("email")) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Academic registration is not enabled");
     }
 
     public void deliver(RegistrationService.Delivery delivery) {

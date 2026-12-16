@@ -20,7 +20,7 @@ class SchemaMigrationTest {
     @Test
     void protectsPublishedEvidenceAndContributionIdentity() throws Exception {
         Flyway flyway = Flyway.configure().dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()).defaultSchema("collaboration").schemas("collaboration").load();
-        assertEquals(3, flyway.migrate().migrationsExecuted);
+        assertEquals(4, flyway.migrate().migrationsExecuted);
         assertEquals(0, flyway.migrate().migrationsExecuted);
         try (var connection = DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()); var statement = connection.createStatement()) {
             statement.execute("INSERT INTO collaboration.institution(name,active) VALUES ('Test University',true)");

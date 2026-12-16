@@ -28,6 +28,11 @@ public class IdentityController {
         this.accounts = accounts;
     }
 
+    @GetMapping("/capabilities")
+    public ResponseEntity<Map<String,String>> capabilities() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("registrationMode", mail.registrationMode()));
+    }
+
     @GetMapping("/csrf")
     public ResponseEntity<Map<String,String>> csrf(CsrfToken token) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("headerName", token.getHeaderName(), "token", token.getToken()));
@@ -42,6 +47,10 @@ public class IdentityController {
 
     @PostMapping("/register")
     public ResponseEntity<Void> register(@Valid @RequestBody Register request) {
+        if (mail.registrationMode().equals("invitation")) {
+            if (!registration.registerInvited(request.email(), request.displayName(), request.password(), request.invitationCode())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            return ResponseEntity.accepted().build();
+        }
         mail.requireEnabled();
         registration.register(request.email(), request.displayName(), request.password()).ifPresent(mail::deliver);
         return ResponseEntity.accepted().build();
@@ -80,7 +89,7 @@ public class IdentityController {
         return ResponseEntity.badRequest().body(Map.of("error", "Invalid email, code or passphrase"));
     }
 
-    public record Register(@NotBlank @Size(max=254) String email, @NotBlank @Size(max=200) String displayName, @NotBlank @Size(max=72) String password) {
+    public record Register(@NotBlank @Size(max=254) String email, @NotBlank @Size(max=200) String displayName, @NotBlank @Size(max=72) String password, @Size(max=43) String invitationCode) {
         @Override public String toString() { return "Register[redacted]"; }
     }
     public record Address(@NotBlank @Size(max=254) String email) {}
