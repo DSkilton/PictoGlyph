@@ -102,6 +102,7 @@ class WorkspaceTests(unittest.TestCase):
                 with urllib.request.urlopen(request(base)) as response: self.assertEqual(json.load(response)['count'],1)
                 with urllib.request.urlopen(base+'/reviews.json') as response: self.assertEqual(len(json.load(response)['reviews']),1)
                 with urllib.request.urlopen(base+'/') as response:
+                    self.assertEqual(response.headers['Content-Security-Policy'], "frame-ancestors 'self' http://127.0.0.1:3000 http://localhost:3000")
                     html=response.read()
                     self.assertIn(b'Save &amp; next',html)
                     self.assertNotIn(b'type="checkbox"',html)

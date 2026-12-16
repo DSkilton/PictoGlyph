@@ -16,3 +16,5 @@
 .app-header button[aria-pressed=true],.app-header button[aria-current=page]{color:#001e42;background:#fde047;border-color:#fde047}
 .app-header button:focus-visible,.app-header a:focus-visible{outline-color:#fde047}
 @media(max-width:720px){.app-header{padding:12px}.app-actions,.workspace-switch{width:100%}}
+
+.sign-review-frame{display:block;width:100%;min-height:650px;height:calc(100vh - 155px);border:1px solid #cbd6d4;border-radius:7px;background:white}
