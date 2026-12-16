@@ -3,3 +3,5 @@
 .portal-section{margin-bottom:12px}.portal-form p{margin:0}.portal-small{font-size:12px;color:#52686e}@media(max-width:720px){.portal-panel{margin:10px auto}.portal-nav{width:100%}}
 
 .portal-auth-actions{margin-top:12px}
+
+.portal-demo{border:1px solid #cbd6d4;border-left:4px solid #346d63;padding:16px}.portal-demo h2{margin-top:0}
