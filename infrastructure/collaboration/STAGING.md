@@ -43,12 +43,12 @@ Test restoration in a new isolated disposable PostgreSQL cluster before relying 
 
 ## Hard launch gates
 
-- Owner confirms host (VPS preferred long term), hostname, DNS and named tunnel; production config must retain loopback-only origin, secure HTTPS cookies, trusted real-IP/rate limiting, request size limits, no Vite dev server, no internal route, no public DB/ML endpoint.
+- Owner confirms host (VPS preferred long term), hostname, DNS and public reverse proxy (or optional tunnel); production config must retain loopback-only origin, secure HTTPS cookies, trusted real-IP/rate limiting, request size limits, no Vite dev server, no internal route, no public DB/ML endpoint.
 - Approve exact academic domains and reviewer selection; verify sender/SMTP TLS, account recovery and institutional approval; approve local-operator-only administration or implement MFA-protected named administrators.
 - Review dependency support and vulnerabilities, pin image/action digests, run security scans and independent authorization tests; add browser accessibility and E2E checks.
 - Review GDPR/data-controller obligations, privacy/retention/erasure procedures, rights clearance for metadata and each thumbnail, contributor licensing, and institutional ethics/consent before studying participants.
 - Establish signed/checksummed export, conflict-aware private import, tested backup/restore, operational monitoring, secure logs and incident response.
-- Review real publication manifest, staging results and frozen MSc dataset invariants. Obtain explicit owner authorization before enabling registration, tunnel, emails, external users or DNS changes.
+- Review real publication manifest, staging results and frozen MSc dataset invariants. Obtain explicit owner authorization before enabling registration, public routes, emails, external users or DNS changes.
 
 No go-live approval has been granted by the mere existence of this code.
 
@@ -66,4 +66,4 @@ To use the combined local UI in Windows PowerShell, set `$env:PICTOGLYPH_COLLABO
 
 ## Preparing external access
 
-See [ACCESS.md](ACCESS.md) for the proposed invitation-only Cloudflare Tunnel and Access setup. The opt-in compose.collaboration.access.yml overlay enables secure cookies while keeping registration disabled and the gateway bound to loopback. It is not a go-live configuration by itself. Complete the external access gates before creating a published route.
+See [ACCESS.md](ACCESS.md) for the OVH/Caddy deployment plan. The opt-in compose.collaboration.access.yml overlay binds only 127.0.0.1:8090, enables secure cookies and keeps registration disabled. Local staging remains on 8088; do not run it on the OVH host's occupied 8088. It is not a go-live configuration by itself. Complete the external access gates before creating a published route.

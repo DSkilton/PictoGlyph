@@ -1,54 +1,49 @@
-# Academic pilot: external access readiness
+# Academic pilot: OVH access readiness
 
-Status: preparation only. No public hostname, DNS record, tunnel, mail sender, account or paid subscription is created by this change.
+Preparation only. The existing OVH VPS has 4 vCPUs, approximately 2.5 GiB available RAM and 47 GB free disk in the owner's 2026-12-16 inspection. Teesside Bytes already uses Caddy on public ports 80/443 and a loopback gateway on 8088. Reuse the host; no Cloudflare subscription or tunnel is required. No actual DNS, Caddy, firewall, host or account changes are performed here.
 
-## Minimal architecture
+## Architecture and ports
 
-Approved browser -> Cloudflare Access (identity and MFA) -> Cloudflare Tunnel (validated Access application token) -> loopback NGINX gateway -> isolated academic Spring Boot API -> isolated PostgreSQL.
+Browser -> HTTPS Caddy on OVH -> loopback NGINX 127.0.0.1:8090 -> isolated academic Spring Boot 8089 -> isolated PostgreSQL 5432.
 
-The gateway serves the academic-only production build. The private research UI, Vite preview, import token, Python reviewer, ML API, private database and research file system must not be reachable from this hostname. Only rights-cleared published snapshots may enter the academic database. Academic submissions are separately reviewed and exported; they never directly update private research or training data.
+Keep Teesside Bytes on 8088, SSH on its existing port, local laptop staging on 8088, React development on 3000/3010, and the AI machine's research, ML and sign-review services unchanged. Only Caddy accepts public web traffic. Neither database nor private API needs a public port. Do not add UFW rules for 8090, 8089 or 5432. Docker's published-port behaviour is not a substitute for loopback binding.
 
-Prefer an existing separately maintained VPS if there is sufficient capacity, otherwise consider a dedicated local deployment on the AI machine for a small pilot. Confirm host, operational owner, available resources and domain first. Hosting the portal on a VPS avoids granting the external gateway a route to the AI machine and avoids GPU workloads affecting availability. Neither approach needs a publicly exposed PostgreSQL port.
+The academic-only build serves approved, rights-cleared snapshots. Keep the private research DB, ingestion, ML, preview account and sign review out of this deployment. Future AI processing can use scoped outbound authenticated requests to a job API; do not mount private datasets or expose the research DB.
 
-## Cost and accounts
+## Local configuration verification
 
-Cloudflare's published Zero Trust free plan currently lists 50 users, no SLA and limited log retention. Use a domain already owned if appropriate; otherwise domain registration/renewal is a separate expense. NGINX, Docker Engine on Linux, Spring Boot and PostgreSQL need no new application hosting subscription. Existing server, electricity, backup storage, domain and mail costs are not assumed to be zero.
-
-Keep both access layers initially: exact-email allowlist and MFA at Cloudflare, approved accounts and researcher/reviewer roles in PictoGlyph. Do not treat a Cloudflare email header as proof of academic affiliation or permission. No wildcard academic domains, anonymous access, shared accounts or automatic reviewer assignment. Real accounts require approved institutional domains, verified mailboxes and operator approval. Keep registration disabled until the SMTP/approval/recovery workflow has been tested. Never use the synthetic laptop account for external access.
-
-## Configure only after owner approval
-
-1. Choose a hostname, e.g. academic.example.org, using a domain controlled by the project owner. Confirm the deployment host, DNS impact and privacy obligations.
-2. Enable MFA on the Cloudflare administrative account. Select the free Zero Trust plan and create a self-hosted Access application protecting the entire intended hostname **before** creating a public tunnel route.
-3. Use an exact-email invitation list, require MFA where supported by the selected identity provider/plan, default-deny all others, and use a short session lifetime. Verify MFA enforcement with actual users. Do not create bypass rules or public path overrides.
-4. Create a new, remotely managed named Tunnel on the chosen host. Keep its token in host-only secret storage, outside Git and shell history. Use a supported, reviewed cloudflared version. The host connector should forward only to http://127.0.0.1:8088 (if cloudflared is installed on that same host). Enable Protect with Access with the correct team and application audience. Never point the tunnel to port 3000, 3010, 8080, 8089, 8765, 8001 or 5432.
-5. Configure the gateway and HTTPS session cookies. Start a fresh pilot Compose project with distinct secrets, storage and no fixture data. Do not run this alongside another gateway bound to port 8088. The access overlay is only preparation, not permission to expose it. Establish trusted client-IP handling/rate limits before launch; the existing local NGINX limit may group tunnel traffic together and must not blindly trust forwarded headers. Ensure private/no-store responses are not cached by Cloudflare.
-6. Complete rights, privacy/retention, backup/restore, dependency/image review, and account enrolment and recovery checks. Test all negative and positive access cases from outside the host before inviting users.
-
-## Local configuration verification (no external launch)
-
-From repository root on Linux/WSL with Compose v2, use a distinct secret directory and project. The local test reviewer script is not suitable for the pilot.
+Use Docker Compose 2.24.4 or newer (the port list uses !override so that 8088 is replaced rather than appended). From the repository root on the VPS:
 
 ```sh
 export COLLAB_SECRET_DIR="$HOME/.config/pictoglyph-collaboration/pilot-secrets"
-export COLLAB_LOCAL_PORT=8088
 docker compose -p pictoglyph-academic-pilot -f compose.collaboration.staging.yml -f compose.collaboration.access.yml config --quiet
+docker compose -p pictoglyph-academic-pilot -f compose.collaboration.staging.yml -f compose.collaboration.access.yml config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["gateway"]["ports"])'
+sudo ss -ltn '( sport = :8090 )'
 ```
 
-This checks configuration only. Do not use the command to start a public service until prerequisites are met. Generate new private secrets through the existing create-local-secrets.sh only on the chosen host. HTTPS secure cookies are intentionally incompatible with ordinary non-HTTPS pilot login testing; use existing local staging for local HTTP tests.
+Expect only 127.0.0.1:8090 -> 8080 in the rendered Compose config and no existing listener on 8090 before deployment. The overlay fixes the gateway port independently of COLLAB_LOCAL_PORT. It enables secure cookies, leaves registration disabled and does not change the local staging defaults. Use a fresh project and secrets; never reuse the synthetic laptop reviewer project or the research DB. A fresh secret directory can be created with create-local-secrets.sh after approval. Build images off the VPS if possible; measure CPU, RAM and disk during testing before setting resource limits or admitting users.
+
+## Caddy and DNS (not activated)
+
+Select a hostname controlled by the owner. Caddyfile.example contains only an example site block. Do not use the example hostname literally. Back up the existing Caddyfile and preserve both Teesside Bytes site blocks. Once all launch gates are complete, set the chosen DNS record to the VPS, add the new site block pointing to 127.0.0.1:8090, validate the full file with `sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`, then reload with `sudo systemctl reload caddy`. Verify both existing sites and the new site. Caddy handles HTTPS automatically with valid DNS and public connectivity. Do not publish a route merely to test local configuration.
+
+## Before opening academic access
+
+- Confirm a tested off-host backup/restore for existing services, review pending security updates and arrange a maintenance restart without interrupting Teesside Bytes unexpectedly.
+- Preserve UFW default-deny inbound and key-only SSH; confirm provider firewall and Docker bindings. Consider SSH brute-force protection. Do not change the SSH port or firewall without a tested recovery path.
+- Registration remains disabled; verify institutional domains, mailbox verification, operator approval, password recovery and account suspension. Implement and verify MFA or an equivalent independent invitation-only access gate before external academic use. No shared or synthetic accounts.
+- Validate HTTPS session cookies, CSRF, authorization, independent review, sanitized logging, request limits and caching. NGINX currently limits authentication by immediate peer IP: behind Caddy this may group users. Keep the conservative limit until trusted client-IP forwarding is explicitly configured and tested; never trust arbitrary client forwarding headers.
+- Verify dependency updates and image pinning, security tests, rights clearance, privacy/retention, ethics, backup/recovery and signed or authenticated contribution transfers. No external launch until approved.
 
 ## Acceptance and rollback
 
-- Uninvited identity denied at Cloudflare, even when accessing API URLs directly. Test valid/invalid Access tokens and MFA. Verify direct origin is unreachable off-host and no bypass is possible.
-- Invited identity still needs an approved PictoGlyph account. Unauthenticated requests receive no catalogue data. Researcher cannot review; reviewer cannot review their own submission. Suspending an account removes application access. Revoking Cloudflare access removes edge access.
-- Confirm /research/observations, /api/observations, /api/admin, /api/ingestion, /api/review and /__preview/sign-review are unavailable. No private API, database, ML, review or Vite ports exposed.
-- Check secure HttpOnly session cookies, CSRF, caching, rate limits, protected secrets, and sanitized logs. Verify actual HTTPS login and logout in a browser.
-- Confirm all published data is rights-cleared, restored backups work, and accepted contributions remain separate from canonical research.
-- Emergency rollback: disable the published route or stop the tunnel and revoke its token if compromised; retain the deny-by-default Access policy. Stop the dedicated pilot stack without deleting its database volume. Rotate affected credentials and preserve relevant logs securely.
+Confirm that the origin is unreachable off-host on 8090, and that only approved accounts can see catalogue records. Check that /research/observations, /api/observations, /api/admin, /api/ingestion, /api/review and /__preview/sign-review are unavailable. Test direct API access, roles, self-review rejection, account suspension and HTTPS sign-in/out. Confirm Teesside Bytes still works.
 
-References (checked 2026-12-16):
-- https://www.cloudflare.com/plans/zero-trust-services/
-- https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/
-- https://developers.cloudflare.com/tunnel/reference/origin-parameters/
-- https://developers.cloudflare.com/cloudflare-one/access-controls/policies/mfa-requirements/
-- https://developers.cloudflare.com/tunnel/get-started/
+For rollback, remove only the new Caddy site block, validate and reload; stop only the pilot Compose project using both configuration files and the same secret directory. Do not use down -v. Preserve data and audit records.
+
+Cloudflare remains an optional future edge protection layer, not a prerequisite. No tunnel or paid service is configured.
+
+References:
+- https://docs.docker.com/reference/compose-file/merge/
+- https://caddyserver.com/docs/quick-starts/https
+- https://caddyserver.com/docs/caddyfile/directives/reverse_proxy
