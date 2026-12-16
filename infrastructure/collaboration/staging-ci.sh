@@ -14,6 +14,15 @@ cleanup() {
 trap cleanup EXIT
 bash infrastructure/collaboration/create-local-secrets.sh
 "${compose[@]}" config --quiet
+"${compose[@]}" -f compose.collaboration.beta.yml config --format json | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+assert services["backend"]["environment"]["COLLAB_COOKIE_SECURE"] == "true"
+assert services["backend"]["environment"]["COLLAB_REGISTRATION_ENABLED"] == "false"
+ports = [(name, p) for name, service in services.items() for p in service.get("ports", [])]
+assert len(ports) == 1 and ports[0][0] == "gateway" and ports[0][1]["host_ip"] == "127.0.0.1"
+assert not any(service.get("network_mode") == "host" for service in services.values())
+'
 "${compose[@]}" up --build -d
 base=http://127.0.0.1:18088
 for attempt in $(seq 1 60); do
@@ -22,7 +31,9 @@ for attempt in $(seq 1 60); do
 done
 curl -fsS "$base/api/auth/csrf" >/dev/null
 test "$(curl -s -o /dev/null -w '%{http_code}' "$base/api/catalogue/observations")" = 401
-test "$(curl -s -o /dev/null -w '%{http_code}' "$base/research/observations")" = 404
+for path in /research/observations /api/observations /api/state /api/review /api/admin /__preview/sign-review /docs /actuator; do
+  test "$(curl -s -o /dev/null -w '%{http_code}' "$base$path")" = 404
+done
 status=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$base/api/auth/register")
 echo "Missing-CSRF registration response: $status"
 test "$status" = 403
