@@ -1,10 +1,21 @@
 # OVH/Caddy pilot overlay. Requires Docker Compose 2.24.4 or newer.
 # Does not enable a public route; use distinct pilot secrets and project.
+x-persistent-service: &persistent-service
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
 services:
+  database:
+    <<: *persistent-service
   backend:
+    <<: *persistent-service
     environment:
       COLLAB_COOKIE_SECURE: "true"
       COLLAB_REGISTRATION_ENABLED: "false"
   gateway:
+    <<: *persistent-service
     ports: !override
       - "127.0.0.1:8090:8080"

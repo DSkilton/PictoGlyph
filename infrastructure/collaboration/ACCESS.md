@@ -51,3 +51,7 @@ References:
 ## Existing backup integration
 
 See [BACKUP.md](BACKUP.md). Reuse the verified Teesside Bytes Windows/Restic arrangement with a separate PostgreSQL export key and snapshot tag. Do not install a second Restic repository or backup scheduler on the VPS merely because restic is absent there. Verify the existing job is still healthy before extending it.
+
+## Runtime recovery and bounded logs
+
+The pilot overlay enables `unless-stopped` for the database, backend and gateway only and sets Docker local-driver log rotation (10 MB per file, three files per service). The one-shot migration job remains non-restarting. Apply the changed overlay during a private maintenance window; Compose may recreate containers, but must preserve the named database volume. Never use `down -v`. Docker restart policies are not a readiness guarantee: after any reboot verify database health, migration exit status, gateway and authenticated API readiness. Memory usage should be measured under representative load before enforcing resource caps. Do not add public Caddy access merely because private checks pass.
