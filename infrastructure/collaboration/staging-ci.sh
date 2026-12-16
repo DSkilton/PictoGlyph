@@ -23,6 +23,10 @@ done
 curl -fsS "$base/api/auth/csrf" >/dev/null
 test "$(curl -s -o /dev/null -w '%{http_code}' "$base/api/catalogue/observations")" = 401
 test "$(curl -s -o /dev/null -w '%{http_code}' "$base/research/observations")" = 404
+for path in /api/observations /api/admin /api/ingestion /api/review /__preview/sign-review; do
+  test "$(curl -s -o /dev/null -w '%{http_code}' "$base$path")" = 404
+done
+"${compose[@]}" -f compose.collaboration.access.yml config --format json | python3 -c 'import json,sys; c=json.load(sys.stdin); s=c["services"]; assert str(s["backend"]["environment"]["COLLAB_COOKIE_SECURE"]).lower()=="true"; assert str(s["backend"]["environment"]["COLLAB_REGISTRATION_ENABLED"]).lower()=="false"; p=s["gateway"]["ports"]; assert len(p)==1 and p[0].get("host_ip")=="127.0.0.1" and str(p[0]["published"])=="8090" and str(p[0]["target"])=="8080"; assert all(not x.get("ports") for n,x in s.items() if n!="gateway"); assert c["networks"]["data"]["internal"]'
 status=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$base/api/auth/register")
 echo "Missing-CSRF registration response: $status"
 test "$status" = 403

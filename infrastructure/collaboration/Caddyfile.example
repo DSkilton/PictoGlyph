@@ -1,0 +1,6 @@
+# Example only. Replace the hostname after DNS and security approval.
+# Append the site block to the existing Caddyfile; never replace existing sites.
+academic.example.org {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8090
+}
