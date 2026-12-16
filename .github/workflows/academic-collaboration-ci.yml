@@ -47,6 +47,11 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: Verify opt-in SMTP overlay
+        run: |
+          export COLLAB_SECRET_DIR="$(mktemp -d)"
+          export COLLAB_SMTP_HOST=mail.example.invalid COLLAB_SMTP_USERNAME=fixture COLLAB_MAIL_FROM=accounts@example.invalid
+          docker compose -f compose.collaboration.staging.yml -f compose.collaboration.access.yml -f compose.collaboration.smtp.yml config --format json | python3 -c 'import json,sys; s=json.load(sys.stdin)["services"]["backend"]; e=s["environment"]; p=json.loads(e["SPRING_APPLICATION_JSON"])["spring"]["mail"]["properties"]; assert p["mail.smtp.starttls.required"]=="true" and p["mail.smtp.ssl.checkserveridentity"]=="true"; assert any(x["target"]=="spring.mail.password" for x in s["secrets"]); assert "SPRING_MAIL_PASSWORD" not in e'
       - name: Isolated disposable staging smoke test
         run: bash infrastructure/collaboration/staging-ci.sh
 

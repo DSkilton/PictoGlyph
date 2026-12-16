@@ -1,0 +1,18 @@
+# Explicit owner-only preview overlay. Do not enable before provider verification.
+services:
+  backend:
+    environment:
+      COLLAB_REGISTRATION_ENABLED: "true"
+      COLLAB_INVITATION_ENABLED: "false"
+      COLLAB_MAIL_FROM: "${COLLAB_MAIL_FROM:?Set verified sender address}"
+      SPRING_MAIL_HOST: "${COLLAB_SMTP_HOST:?Set SMTP host}"
+      SPRING_MAIL_PORT: "${COLLAB_SMTP_PORT:-587}"
+      SPRING_MAIL_USERNAME: "${COLLAB_SMTP_USERNAME:?Set SMTP username}"
+      SPRING_APPLICATION_JSON: >-
+        {"spring":{"mail":{"properties":{"mail.smtp.auth":"true","mail.smtp.starttls.enable":"true","mail.smtp.starttls.required":"true","mail.smtp.ssl.checkserveridentity":"true","mail.smtp.connectiontimeout":"5000","mail.smtp.timeout":"10000","mail.smtp.writetimeout":"10000"}}}}
+    secrets:
+      - source: smtp_password
+        target: spring.mail.password
+secrets:
+  smtp_password:
+    file: "${COLLAB_SECRET_DIR:?Set COLLAB_SECRET_DIR}/smtp-password"
