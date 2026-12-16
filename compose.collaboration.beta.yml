@@ -1,0 +1,6 @@
+# Secure-cookie overlay; no tunnel, DNS, public port or registration is enabled.
+services:
+  backend:
+    environment:
+      COLLAB_COOKIE_SECURE: "true"
+      COLLAB_REGISTRATION_ENABLED: "false"
