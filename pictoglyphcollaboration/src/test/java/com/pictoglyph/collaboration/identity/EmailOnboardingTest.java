@@ -24,7 +24,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties={"collaboration.registration.enabled=true","collaboration.mail.from=accounts@example.invalid","spring.mail.host=mail.example.invalid"})
+@SpringBootTest(properties={"collaboration.registration.enabled=true","collaboration.mail.from=accounts@example.invalid","spring.mail.host=mail.example.invalid","management.health.mail.enabled=false"})
 @AutoConfigureMockMvc
 @Testcontainers
 class EmailOnboardingTest {
