@@ -33,6 +33,7 @@ test('standalone academic entry and Docker build exclude the private workspace',
 test('sign review is only linked from the trusted local workspace', () => {
     assert.match(read('../src/LocalApp.jsx'), /<SignReview workspaceSwitch=/);
     assert.match(read('../src/SignReview.jsx'), /http:\/\/127\.0\.0\.1:8765\//);
+    assert.match(read('../src/SignReview.jsx'), /\/__preview\/sign-review/);
     assert.doesNotMatch(read('../collaboration/src/App.jsx'), /SignReview|8765|LocalApp/);
     assert.doesNotMatch(read('../Dockerfile.collaboration'), /COPY src\/SignReview|COPY src\/LocalApp/);
 });

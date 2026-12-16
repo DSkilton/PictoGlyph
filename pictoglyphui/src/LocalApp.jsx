@@ -17,6 +17,6 @@ export default function LocalApp() {
         <button type="button" aria-pressed={workspace === 'sign-review'} onClick={() => select('sign-review')}>Sign review</button>
         <button type="button" aria-pressed={workspace === 'academic'} onClick={() => select('academic')}>Academic</button>
     </nav>;
-    if (workspace === 'sign-review') return <SignReview workspaceSwitch={workspaceSwitch} />;
+    if (workspace === 'sign-review') return <SignReview workspaceSwitch={workspaceSwitch} preview={Boolean(previewClient)} />;
     return workspace === 'research' ? <ResearchApp workspaceSwitch={workspaceSwitch} /> : <AcademicApp workspaceSwitch={workspaceSwitch} previewClient={previewClient} />;
 }
