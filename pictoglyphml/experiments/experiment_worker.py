@@ -96,7 +96,7 @@ def execute(queue, job, lock_fd, stop=None):
                 if code == 0 and job['kind'] in AUTO_RENDER:
                     log.write(f'\n{now()} Numerical analysis completed; generating figures\n')
                     log.flush()
-                    visual_command = [job['spec']['python'], '-B', '-u', '-m', 'pictoglyphml.experiments.experiment_visualisation', '--source', str(directory / 'results'), '--output', str(directory / 'visualisations')]
+                    visual_command = [job['spec']['python'], '-B', '-u', '-m', 'pictoglyphml.reporting.experiment_visualisation', '--source', str(directory / 'results'), '--output', str(directory / 'visualisations')]
                     process = subprocess.Popen(visual_command, cwd=REPOSITORY, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, pass_fds=(lock_fd,), env=env)
                     code = wait_process(process, stop, monitor, "visualisation")
                     if code != 0:

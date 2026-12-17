@@ -139,9 +139,9 @@ class ExperimentQueueTests(unittest.TestCase):
 
     def test_cli_submit_and_worker(self):
         args = [sys.executable, '-B', '-m']
-        output = subprocess.check_output(args + [jobs.MODULE_PREFIX + 'experiment_queue', '--state', str(self.state), 'submit', 'smoke'], text=True)
+        output = subprocess.check_output(args + [jobs.module_path('experiment_queue'), '--state', str(self.state), 'submit', 'smoke'], text=True)
         job = json.loads(output)
-        subprocess.run(args + [jobs.MODULE_PREFIX + 'experiment_worker', '--state', str(self.state), '--once'], check=True, capture_output=True)
+        subprocess.run(args + [jobs.module_path('experiment_worker'), '--state', str(self.state), '--once'], check=True, capture_output=True)
         self.assertEqual(self.queue.get(job['id'])['status'], 'SUCCEEDED')
 
 

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pictoglyphml.analysis.umap_policy import legacy_umap
+
 import csv
 from collections import Counter, defaultdict
 
@@ -81,7 +83,7 @@ def run_projections_for_vectors(vectors, rows, directory, method, run, seed=17, 
     projections = {'pca': lambda: PCA(n_components=2, random_state=seed).fit_transform(data), 'tsne': lambda: TSNE(n_components=2, perplexity=min(30, len(data)-1), random_state=seed).fit_transform(data)}
     try:
         import umap
-        projections['umap'] = lambda: umap.UMAP(n_components=2, n_neighbors=min(15, len(data)-1), random_state=seed).fit_transform(data)
+        projections['umap'] = lambda: legacy_umap(umap.UMAP, n_components=2, n_neighbors=min(15, len(data)-1), random_state=seed).fit_transform(data)
     except ImportError:
         run.event('projection_skipped', method=method, projection='umap', reason='umap-learn unavailable')
     if 3 <= len(set(labels)) < len(labels):

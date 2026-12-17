@@ -1,0 +1,1 @@
+"""PictoGlyph evaluation components."""

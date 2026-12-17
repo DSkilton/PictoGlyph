@@ -1,0 +1,1 @@
+"""PictoGlyph configuration components."""

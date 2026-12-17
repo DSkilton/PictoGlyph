@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
-from pictoglyphml.training.cohort_audit import stamp
-from pictoglyphml.training.cohort_resolution import ARCHIVE, EXTRACTED, COLLECTION, INVENTORY_COLLECTION, resolve_aliases, run as resolve
-from pictoglyphml.training.reserved_audit import ReservedReader, run as audit_reserved
+from pictoglyphml.datasets.cohort_audit import stamp
+from pictoglyphml.datasets.cohort_resolution import ARCHIVE, EXTRACTED, COLLECTION, INVENTORY_COLLECTION, resolve_aliases, run as resolve
+from pictoglyphml.datasets.reserved_audit import ReservedReader, run as audit_reserved
 
 
 def write_csv(path, rows):

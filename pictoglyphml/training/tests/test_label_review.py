@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from PIL import Image
-from pictoglyphml.training.label_review import MAPPING, codepoints, digest, run
+from pictoglyphml.datasets.label_review import MAPPING, codepoints, digest, run
 
 
 class LabelReviewTests(unittest.TestCase):

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pictoglyphml.training.reserved_recovery import recover_tar
+from pictoglyphml.datasets.reserved_recovery import recover_tar
 
 
 class RecoveryTests(unittest.TestCase):
@@ -44,9 +44,9 @@ class RecoveryTests(unittest.TestCase):
         import csv
         import gzip
         import json
-        from pictoglyphml.training.cohort_audit import digest, stamp
-        from pictoglyphml.training.reserved_recovery import run
-        from pictoglyphml.training.modern_cohort import reserved_evidence
+        from pictoglyphml.datasets.cohort_audit import digest, stamp
+        from pictoglyphml.datasets.reserved_recovery import run
+        from pictoglyphml.datasets.modern_cohort import reserved_evidence
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

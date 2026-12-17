@@ -1,5 +1,5 @@
 import unittest
-from pictoglyphml.training.modern_cohort import Character, parse_member, plan
+from pictoglyphml.datasets.modern_cohort import Character, parse_member, plan
 
 
 class ModernCohortTests(unittest.TestCase):

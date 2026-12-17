@@ -4,7 +4,7 @@ from pathlib import Path
 from .integrity import digest
 
 class TrainerRegistry:
-    modules = {'visual': 'pictoglyphml.experiments.pg_visual_research.train', 'specialist': 'pictoglyphml.experiments.pg_specialist_learning.train'}
+    modules = {'visual': 'pictoglyphml.training.visual_research.train', 'specialist': 'pictoglyphml.training.specialist_learning.train'}
     common_parameters = {'epochs', 'batch_size', 'seed', 'learning_rate', 'patience', 'cpu_threads', 'size', 'variant'}
     specialist_parameters = {'architecture', 'contrastive_weight', 'consistency_weight', 'weight_decay', 'width', 'depth', 'heads', 'embedding'}
 
@@ -17,10 +17,12 @@ class TrainerRegistry:
         repository = self.configuration.repository
         base = repository / 'pictoglyphml'
         experiments = base / 'experiments'
-        directories = [experiments / 'pg_visual_research', base / 'training/queue']
+        directories = [base / 'training/visual_research', base / 'training/queue']
         if trainer == 'specialist':
-            directories.append(experiments / 'pg_specialist_learning')
-        files = [experiments / 'pg_learning_constants.py']
+            directories.append(base / 'training/specialist_learning')
+        files = [base / 'configuration/learning.py', base / 'models/visual.py', base / 'models/__init__.py']
+        if trainer == 'specialist':
+            files.append(base / 'models/specialist.py')
         for directory in directories:
             files.extend(sorted(directory.glob('*.py')))
         for path in (base / '__init__.py', experiments / '__init__.py', base / 'training/__init__.py'):

@@ -3,7 +3,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-from pictoglyphml.experiments.source_schema_inspection import describe, analyse
+from pictoglyphml.datasets.acquisition.source_schema_inspection import describe, analyse
 
 
 class SourceInspectionTests(unittest.TestCase):

@@ -236,6 +236,8 @@ http-client.private.env.json
 data/
 /datasets/
 models/
+!/pictoglyphml/models/
+!/pictoglyphml/models/*.py
 checkpoints/
 *.db
 *.sqlite

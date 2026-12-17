@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pictoglyphml.training.cohort_audit import COLLECTIONS, EXPECTED_STATUSES, Annotation, Candidate, canonical, run
+from pictoglyphml.datasets.cohort_audit import COLLECTIONS, EXPECTED_STATUSES, Annotation, Candidate, canonical, run
 
 
 class CohortAuditTests(unittest.TestCase):

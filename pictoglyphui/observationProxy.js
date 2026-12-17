@@ -1,8 +1,14 @@
 const base = '/api/observations';
-const upstream = 'http://127.0.0.1:8080/research/observations';
+const defaultPort = 8080;
+
+function upstreamFor(port) {
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid local Java API port');
+    return `http://127.0.0.1:${port}/research/observations`;
+}
 const pathPattern = /^\/(?:scripts|assets\/[1-9]\d*\/context|[1-9]\d*(?:\/revisions(?:\/[1-9]\d*\/(?:crop|embeddings|similar))?)?)$/;
 
-export function routeFor(rawUrl) {
+export function routeFor(rawUrl, port = defaultPort) {
+    const upstream = upstreamFor(port);
     const url = new URL(rawUrl, 'http://localhost');
     if (url.pathname !== base && !url.pathname.startsWith(base + '/')) return null;
     const path = url.pathname.slice(base.length);
@@ -15,10 +21,11 @@ export function routeFor(rawUrl) {
     return upstream + path + url.search;
 }
 
-export function observationProxy(token, fetcher = fetch) {
+export function observationProxy(fetcher = fetch, port = defaultPort) {
+    upstreamFor(port);
     return async (req, res, next) => {
         let destination;
-        try { destination = routeFor(req.url); } catch { destination = false; }
+        try { destination = routeFor(req.url, port); } catch { destination = false; }
         if (destination === null) return next();
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -27,15 +34,15 @@ export function observationProxy(token, fetcher = fetch) {
         if (req.method !== 'GET') return fail(405, 'Read-only observation browser');
         const host = req.headers.host || '';
         if (!/^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host) || (req.headers.origin && req.headers.origin !== `http://${host}`) || ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site'])) return fail(403, 'Local same-origin requests only');
-        if (!token) return fail(503, 'Set PICTOGLYPH_RESEARCH_IMPORT_TOKEN in the frontend terminal and restart');
         try {
-            const result = await fetcher(destination, {headers: {'X-PictoGlyph-Import-Token': token}, redirect: 'error', signal: AbortSignal.timeout(15000)});
+            const result = await fetcher(destination, {redirect: 'error', signal: AbortSignal.timeout(15000)});
+            if (result.status === 401) return fail(401, 'Start the Java backend with the local-browser Spring profile enabled. No frontend credential is needed.');
             if (!result.ok) return fail(result.status, `Java observation API returned HTTP ${result.status}`);
             const expected = new URL(destination).pathname.endsWith('/crop') ? 'image/png' : 'application/json';
             const actual = (result.headers.get('content-type') || '').split(';')[0].trim();
             if (actual !== expected) return fail(502, 'Unexpected Java response type');
             res.setHeader('Content-Type', expected);
             res.end(Buffer.from(await result.arrayBuffer()));
-        } catch { return fail(502, 'Cannot reach Java observation API on port 8080'); }
+        } catch { return fail(502, `Cannot reach Java observation API on port ${port}`); }
     };
 }

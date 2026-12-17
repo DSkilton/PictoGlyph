@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from pictoglyphml.configuration.ingestion import SIGLIP_EMBEDDING_DIMENSION
+
+from pictoglyphml.embeddings.profile import frozen_profile
+
 import argparse
 import csv
 import fcntl
@@ -43,7 +47,7 @@ class EmbeddingWorkload:
     def snapshot(self):
         repo = self.configuration.repository
         base = repo / 'pictoglyphml/experiments'
-        files = [*[base / f'{name}.py' for name in ('pg_mvp_pipeline', 'pg_multiscript_explorer', 'pg_multiscript_archives', 'pg_image_augmentation', 'pg_ingestion_constants')], *sorted((repo / 'pictoglyphml/training/queue').glob('*.py'))]
+        files = [*[base / f'{name}.py' for name in ('mvp_pipeline', 'multiscript_explorer', 'multiscript_archives', 'image_augmentation')], repo / 'pictoglyphml/configuration/ingestion.py', *sorted((repo / 'pictoglyphml/embeddings').glob('*.py')), repo / 'pictoglyphml/analysis/umap_policy.py', *sorted((repo / 'pictoglyphml/training/queue').glob('*.py'))]
         return {str(path.relative_to(repo)): digest(path) for path in files}
 
     def approval(self, job, data_root, inventory, recovered, reviewer, noncommercial):
@@ -90,7 +94,7 @@ def require_inherited_lock(path):
 
 def run(configuration, job):
     from . import archive_sources as legacy
-    from pictoglyphml.experiments import pg_mvp_pipeline as pipeline, pg_multiscript_explorer as explorer, pg_multiscript_archives as archives, pg_image_augmentation as augmentation
+    from pictoglyphml.experiments import mvp_pipeline as pipeline, multiscript_explorer as explorer, multiscript_archives as archives, image_augmentation as augmentation
     deadline = time.monotonic() + job.parameters['minutes'] * 60
     require_inherited_lock(configuration.root / 'experiments/eligible-embeddings.lock')
     a = job.approval
@@ -119,13 +123,12 @@ def run(configuration, job):
         return summary('NO_ELIGIBLE_IMAGES', records=0)
     import numpy as np
     import torch
-    import transformers
     import shutil
-    from PIL import Image
+    from pictoglyphml.embeddings.validation import valid_unit_vectors
     if not torch.cuda.is_available():
         raise RuntimeError('CUDA unavailable; no CPU fallback')
     encoder = augmentation.FrozenImageEncoder({'model': explorer.MODEL, 'revision': explorer.REVISION}, 'cuda')
-    profile = {'model': explorer.MODEL, 'revision': explorer.REVISION, 'device': str(encoder.device), 'hardware': torch.cuda.get_device_name(encoder.device), 'dtype': str(next(encoder.model.parameters()).dtype), 'torch': str(torch.__version__), 'transformers': transformers.__version__, 'numpy': np.__version__, 'pillow': Image.__version__, 'encoder_sha256': digest(augmentation.__file__)}
+    profile = frozen_profile(encoder, explorer.MODEL, explorer.REVISION, augmentation.__file__)
     registry = output / 'registry.json'
     legacy.atomic_json(registry, {'entries': [entry for entry, _, _, _ in approved], 'notes': ['Local exploratory inference only; no training approval.']})
     protocol = {'root': str(root), 'profile': profile, 'registry_sha256': digest(registry), 'fingerprints': fingerprints, 'implementation_sha256': digest(__file__), 'source_sha256': a['source_sha256'], 'reserved_hashes_sha256': a['reserved_sha256'], 'audit_path': str(inventory), 'audit_stat': a['inventory_stat'], 'selection': 'P1 bounded audited ZIP inference; no training approval'}
@@ -152,7 +155,7 @@ def run(configuration, job):
                 if not batch:
                     continue
                 vectors = np.asarray(encoder([row[2] for row in batch]), dtype=np.float32)
-                if vectors.shape != (len(batch), 768) or not np.isfinite(vectors).all() or not np.allclose(np.linalg.norm(vectors, axis=1), 1, atol=1e-4):
+                if not valid_unit_vectors(vectors, len(batch), SIGLIP_EMBEDDING_DIMENSION):
                     raise ValueError('Invalid encoder output')
                 db.executemany('INSERT INTO records VALUES(?,?,?)', [(sha, legacy.canonical(meta), vector.astype('<f4').tobytes()) for (sha, meta, _), vector in zip(batch, vectors)])
                 db.commit()

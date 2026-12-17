@@ -10,8 +10,8 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from PIL import Image
-from pictoglyphml.training import release_preparation as release
-from pictoglyphml.training.cohort_audit import digest
+from pictoglyphml.datasets import release_preparation as release
+from pictoglyphml.datasets.cohort_audit import digest
 
 
 class ReleasePreparationTests(unittest.TestCase):

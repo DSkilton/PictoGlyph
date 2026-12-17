@@ -43,7 +43,7 @@ def profile_for(configuration):
 
 @lru_cache(maxsize=1)
 def configured_profile():
-    from pictoglyphml.experiments import pg_image_augmentation as augmentation
+    from pictoglyphml.experiments import image_augmentation as augmentation
     import torch
     device = os.environ.get('PICTOGLYPH_OBSERVATION_DEVICE', 'cpu')
     if device not in ('cpu', 'cuda'):
@@ -60,7 +60,7 @@ def configured_profile():
 
 @lru_cache(maxsize=1)
 def configured_encoder():
-    from pictoglyphml.experiments.pg_image_augmentation import FrozenImageEncoder
+    from pictoglyphml.experiments.image_augmentation import FrozenImageEncoder
     device = json.loads(configured_profile()['configurationJson'])['device']
     return FrozenImageEncoder({'model': MODEL, 'revision': REVISION}, device)
 

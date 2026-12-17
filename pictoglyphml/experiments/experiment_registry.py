@@ -17,6 +17,13 @@ REGISTRY = {
     'embedding-visualisation': ('embedding_visualisation', ('embedding_visualisation', 'geometry_analysis', 'feature_analysis', 'dataset_profiler', 'dataset_balance_analysis', 'dataset_partitioning', 'curriculum_difficulty_analysis', 'experiment_reporting', 'visualisation_charts'), ('source',)),
     'outlier-review': ('annotation_outlier_review', (*GEOMETRY, 'annotation_outlier_review'), ('spatial', 'partitions')),
 }
+MODULE_DOMAINS = {'experiment_visualisation': 'reporting', 'principal_component_analysis': 'analysis', 'feature_clustering': 'analysis'}
+
+
+def module_path(name):
+    return f'pictoglyphml.{MODULE_DOMAINS.get(name, "experiments")}.{name}'
+
+
 DEFAULT_INPUTS = {'source': None, 'pilot': EXPERIMENTS / 'e05-meh-v1.1', 'partitions': EXPERIMENTS / 'e06a-dataset-partitioning-v1', 'input': EXPERIMENTS / 'e05b-spatial-complexity-v1', 'spatial': EXPERIMENTS / 'e05b-spatial-complexity-v1', 'curriculum': EXPERIMENTS / 'e05c-curriculum-difficulty-v1'}
 AUTO_RENDER = {'feature-analysis', 'dataset-balance', 'dataset-profile', 'curriculum-difficulty', 'dataset-partitioning'}
 

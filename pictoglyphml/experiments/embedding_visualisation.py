@@ -1,4 +1,6 @@
 """Inspect numeric representations with PCA, t-SNE and optional UMAP."""
+from pictoglyphml.analysis.umap_policy import legacy_umap
+
 import argparse
 import csv
 import hashlib
@@ -117,7 +119,7 @@ def project(values, limit=LIMIT, seed=SEED, use_umap=True):
         except ImportError:
             status = 'PACKAGE_UNAVAILABLE'
         else:
-            maps['umap'] = umap.UMAP(n_components=2,n_neighbors=min(15,len(indices)-1),min_dist=.1,metric='euclidean',random_state=seed,n_jobs=1).fit_transform(reduced)
+            maps['umap'] = legacy_umap(umap.UMAP, n_components=2,n_neighbors=min(15,len(indices)-1),min_dist=.1,metric='euclidean',random_state=seed,n_jobs=1).fit_transform(reduced)
             status = 'OK'
     return indices,maps,dict(seed=seed,sample_rows=len(indices),perplexity=perplexity,umap_status=status,pre_reduction_dimensions=reduced.shape[1],umap_neighbors=min(15,len(indices)-1),umap_min_dist=.1)
 

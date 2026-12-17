@@ -46,11 +46,18 @@ class QueueTests(unittest.TestCase):
             self.rows.append(dict(id=str(index), image_path=image.name, sha256=digest(image), label=label, group=f'group-{index}', partition=partition, material='paper', representation='crop', training_approved='true'))
         self.write_manifest()
         experiments = self.repository_path / 'pictoglyphml/experiments'
-        for name in ('pg_visual_research', 'pg_specialist_learning'):
-            directory = experiments / name
+        for name in ('visual_research', 'specialist_learning'):
+            directory = self.repository_path / 'pictoglyphml/training' / name
             directory.mkdir(parents=True)
             (directory / 'train.py').write_text('pass\n')
-        (experiments / 'pg_learning_constants.py').write_text('pass\n')
+        experiments.mkdir(parents=True, exist_ok=True)
+        configuration = self.repository_path / 'pictoglyphml/configuration'
+        configuration.mkdir()
+        (configuration / 'learning.py').write_text('pass\n')
+        models = self.repository_path / 'pictoglyphml/models'
+        models.mkdir(parents=True)
+        for name in ('__init__.py', 'visual.py', 'specialist.py'):
+            (models / name).write_text('pass\n')
 
     def write_manifest(self):
         with self.manifest.open('w', newline='') as stream:
@@ -121,7 +128,7 @@ class QueueTests(unittest.TestCase):
 
     def test_changed_code(self):
         self.approve()
-        (self.repository_path / 'pictoglyphml/experiments/pg_visual_research/train.py').write_text('changed')
+        (self.repository_path / 'pictoglyphml/training/visual_research/train.py').write_text('changed')
         with self.assertRaises(ValueError):
             self.scheduler.run_next()
 

@@ -21,8 +21,8 @@ test('reject non-observation endpoints and invalid query parameters', () => {
     assert.equal(routeFor('/api/observationsX'), null);
 });
 
-async function serve(t, token, fetcher) {
-    const handler = observationProxy(token, fetcher);
+async function serve(t, fetcher) {
+    const handler = observationProxy(fetcher);
     const server = createServer((req, res) => handler(req, res, () => {res.statusCode = 404; res.end();}));
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -30,11 +30,11 @@ async function serve(t, token, fetcher) {
     return `http://127.0.0.1:${server.address().port}`;
 }
 
-test('credential is passed only upstream; crop and JSON responses retain type', async t => {
+test('no credentials forwarded; crop and JSON responses retain type', async t => {
     let calls = 0;
-    const base = await serve(t, 'test-secret', async (url, options) => {
+    const base = await serve(t, async (url, options) => {
         calls++;
-        assert.equal(options.headers['X-PictoGlyph-Import-Token'], 'test-secret');
+        assert.equal(options.headers, undefined);
         assert.equal(options.redirect, 'error');
         return url.endsWith('/crop') ? new Response(new Uint8Array([137,80,78,71]), {headers:{'content-type':'image/png'}}) : Response.json([{id:2,revision:2}]);
     });
@@ -51,21 +51,19 @@ test('credential is passed only upstream; crop and JSON responses retain type', 
 
 test('writes, foreign origins and invalid paths never reach Java', async t => {
     let calls = 0;
-    const base = await serve(t, 'secret', async () => {calls++; return Response.json({});});
+    const base = await serve(t, async () => {calls++; return Response.json({});});
     assert.equal((await fetch(base + '/api/observations', {method:'POST'})).status,405);
     assert.equal((await fetch(base + '/api/observations', {headers:{origin:'https://untrusted.example'}})).status,403);
     assert.equal((await fetch(base + '/api/observations/2/revisions/2/approve')).status,404);
     assert.equal(calls,0);
 });
 
-test('missing token and upstream failures return useful safe errors', async t => {
-    const missing = await serve(t, '', async () => {throw Error('must not call');});
-    assert.equal((await fetch(missing + '/api/observations')).status,503);
-    const unavailable = await serve(t, 'secret', async () => {throw Error('sensitive upstream error');});
+test('upstream failures return useful safe errors', async t => {
+    const unavailable = await serve(t, async () => {throw Error('sensitive upstream error');});
     const response = await fetch(unavailable + '/api/observations');
     assert.equal(response.status,502);
     assert.equal((await response.text()).includes('sensitive'), false);
-    const denied = await serve(t, 'secret', async () => new Response('secret upstream body',{status:401}));
+    const denied = await serve(t, async () => new Response('secret upstream body',{status:401}));
     const rejected = await fetch(denied + '/api/observations');
     assert.equal(rejected.status,401);
     assert.equal((await rejected.text()).includes('secret'),false);
@@ -77,4 +75,10 @@ test('script names and loaded-list filters retain missing values', () => {
     assert.equal(statusName('CONFIRMED_SINGLE_SIGN'),'confirmed single sign');
     assert.equal(matchesFilter({id:13,scriptId:11},'11','#13'),true);
     assert.equal(matchesFilter({id:13,scriptId:11},'2',''),false);
+});
+
+
+test('explicit local API port is bounded and never changes the upstream host', () => {
+    assert.equal(routeFor('/api/observations/scripts', 18080), 'http://127.0.0.1:18080/research/observations/scripts');
+    for (const port of [0, 65536, 12.5, 'https://example.com', NaN]) assert.throws(() => observationProxy(fetch, port), /Invalid local Java API port/);
 });
