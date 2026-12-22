@@ -35,7 +35,7 @@ def cohort_graph(cohort, limit=500):
     return {"nodes": list(nodes.values()), "edges": edges, "title": "PictoGlyph linked development evidence", "note": f"Bounded development cohort ({min(limit, len(cohort.rows))} of {len(cohort.rows)} occurrences). No test rows. Recorded annotations do not establish historical relationships."}
 
 
-def sqlite_graph(path, expected, spec, limit, focus=None):
+def sqlite_graph(path, expected, spec, limit, focus=None, search=None, relation=None):
     path = Path(path).resolve(strict=True)
     verify(path, expected)
     if Path(str(path) + "-wal").exists():
@@ -46,14 +46,30 @@ def sqlite_graph(path, expected, spec, limit, focus=None):
         return '"' + value + '"'
     def query(connection, table_spec, fields):
         columns = ", ".join(identifier(table_spec[field]) if table_spec.get(field) else "NULL" for field in fields)
-        where, params = "", []
+        conditions, params = [], []
         if focus and "source" in fields:
-            where = f" WHERE {identifier(table_spec['source'])}=? OR {identifier(table_spec['target'])}=?"
-            params = [focus, focus]
+            conditions.append(f"({identifier(table_spec['source'])}=? OR {identifier(table_spec['target'])}=?)")
+            params.extend([focus, focus])
+        if search and "source" in fields:
+            node_spec = spec["nodes"]
+            columns_to_search = [identifier(node_spec[key]) for key in ("id", "label", "properties") if node_spec.get(key)]
+            clauses = " OR ".join(f"instr(lower(CAST({col} AS TEXT)), lower(?)) > 0" for col in columns_to_search)
+            matches = connection.execute(f"SELECT {identifier(node_spec['id'])} FROM {identifier(node_spec['table'])} WHERE {clauses} ORDER BY 1 LIMIT 100", [search]*len(columns_to_search)).fetchall()
+            if not matches:
+                return []
+            placeholders = ",".join("?" for _ in matches)
+            conditions.append(f"({identifier(table_spec['source'])} IN ({placeholders}) OR {identifier(table_spec['target'])} IN ({placeholders}))")
+            params.extend([m[0] for m in matches]*2)
+        if relation and "source" in fields:
+            conditions.append(f"{identifier(table_spec['type'])}=?")
+            params.append(relation)
+        where = " WHERE " + " AND ".join(conditions) if conditions else ""
         return connection.execute(f"SELECT {columns} FROM {identifier(table_spec['table'])}{where} ORDER BY 1, 2 LIMIT ?", (*params, limit)).fetchall()
     with sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True) as connection:
         connection.execute("PRAGMA query_only=ON")
         edge_rows = query(connection, spec["edges"], ("source", "target", "type", "evidence", "status"))
+        if not edge_rows:
+            raise ValueError("No graph edges matched this snapshot/filter")
         ids = set(str(value) for edge in edge_rows for value in edge[:2])
         node_spec = spec["nodes"]
         columns = ", ".join(identifier(node_spec[f]) if node_spec.get(f) else "NULL" for f in ("id", "label", "type", "properties"))

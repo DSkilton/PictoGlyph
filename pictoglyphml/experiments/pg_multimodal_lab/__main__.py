@@ -107,7 +107,7 @@ def eligibility(cohort, job):
                     links[r["parallel_id"]].add(r["group"])
             if not any(len(groups) > 1 for groups in links.values()):
                 return "No independent training artefact parallel edges"
-        if job["family"] == "transfer" and not any(r["script"] != v["script"] for r in cohort.train for v in cohort.val[:1]):
+        if job["family"] == "transfer" and len({r["script"] for r in cohort.train + cohort.val}) < 2:
             return "No cross-script reference candidates"
     return None
 
@@ -224,6 +224,8 @@ def main():
     p.add_argument("--sha256", required=True)
     p.add_argument("--schema")
     p.add_argument("--focus")
+    p.add_argument("--search")
+    p.add_argument("--relation")
     p.add_argument("--output", required=True)
     p.add_argument("--limit", type=int, default=300)
     args = parser.parse_args()
@@ -248,7 +250,7 @@ def main():
         if not 1 <= args.limit <= 2000:
             parser.error("limit must be 1–2000")
         from .graph_viewer import PICTOGLYPH_SCHEMA
-        render(sqlite_graph(args.database, args.sha256, read_json(args.schema) if args.schema else PICTOGLYPH_SCHEMA, args.limit, args.focus), args.output)
+        render(sqlite_graph(args.database, args.sha256, read_json(args.schema) if args.schema else PICTOGLYPH_SCHEMA, args.limit, args.focus, args.search, args.relation), args.output)
         return
     config = validate_config(read_json(args.config))
     if args.command == "audit":

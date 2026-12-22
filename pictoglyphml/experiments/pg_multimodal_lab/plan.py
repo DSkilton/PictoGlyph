@@ -33,6 +33,13 @@ def build(config):
         for weight, control in ((0., "real"), (.25, "real"), (.25, "shuffle"), (1., "real"), (1., "shuffle")):
             add("graph", views=[name], weight=weight, control=control)
         add("transfer", views=[name])
+        for mode, radius in product(("causal", "masked"), (1, 2)):
+            for control in ("real", "shuffle"):
+                add("visual_neighbour", "sequence", views=[name], mode=mode, radius=radius, control=control, text_weight=0.)
+            add("visual_neighbour", "sequence", views=[name], mode=mode, radius=radius, control="real", text_weight=.5)
+        for weight in (0., .25, .5, 1.):
+            add("decode", "sequence", views=[name], radius=2, lm_weight=weight)
+
         if config.get("partial_target_views", []) and name in config["partial_target_views"]:
             for weight in (.25, .5, .75):
                 add("sequence", "sequence", views=[name], mode="masked", radius=2, method="ngram", visual_weight=weight)

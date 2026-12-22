@@ -74,6 +74,9 @@ def load_manifest(path, expected):
         if len(sha) != 64 or any(c not in "0123456789abcdef" for c in sha):
             raise ValueError(f"Invalid image digest: {row['id']}")
         row["sha256"] = sha
+        for key in ("duplicate_cluster", "sequence_id", "parallel_id"):
+            if row.get(key, "").casefold() in {"unknown", "uncertain", "none", "null", "n/a", "not recorded"}:
+                row[key] = ""
         seen.add(row["id"])
         if sha in hashes:
             raise ValueError(f"Duplicate image bytes: {row['id']} and {hashes[sha]}")
@@ -144,6 +147,8 @@ class Cohort:
         if subset == "linked":
             train, val = ([r for r in partition if r.get("text") and r.get("text_evidence")] for partition in (train, val))
         elif subset == "sequence":
+            if unit != "occurrence":
+                raise ValueError("No eligible rows: sequence experiments require occurrence units")
             train, val = ([r for r in partition if r.get("sequence_id") and r.get("position") and r["label"] and r.get("sequence_evidence")] for partition in (train, val))
         elif subset != "all":
             raise ValueError(subset)

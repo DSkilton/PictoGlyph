@@ -13,6 +13,8 @@ Research-only, additive and opt-in. Never rewrite the MSc results, tune on the r
 | Historical association | Within-source, cross-artefact pairs, within-script where relevant; date-band, geography, material, style, script, language, damage; blocked shuffle | Does a representation retain historical structure not explicitly included as input? |
 | Clustering | Training-only K-means and PCA; held-out ARI/NMI and representative-distance CSV | Do images group by identity, style, script, source, material or damage? |
 | Sequence modelling | Unigram, variable-window n-gram, optional small transformer; causal left-only or two-sided masked; shuffled training contexts | Predict known next/missing signs beyond frequency. |
+| Visual-neighbour prediction | Only surrounding crop vectors; causal or masked; shuffled and visual+transcribed-neighbour arms | Can visual sequence context predict a missing target without its image or oracle neighbour labels? |
+| Ordered visible crop decoding | Image classifier + beam search with training-only n-gram prior; greedy control; token/segment exact and sign error rate | Can a language prior improve recognition without oracle previous predictions? |
 | Partial target restoration | Explicit partially visible target cache and sequence score across three fusion weights | Does remaining visual evidence help a damaged sign? Separate from image-free missing sign. |
 | Graph | Reference-only aggregation over independently attested parallel links; zero/shuffled controls | Does the specified evidence relation improve ranking? |
 | Cross-script | Retrieve independently attested parallels across scripts | Can a documented parallel be retrieved without equating visual similarity and meaning? |
@@ -84,7 +86,7 @@ Keep sample sizes bounded. Sampling includes whole groups in fixed order, not st
     "${PG[@]}" sqlite-graph --database "$GRAPH" --sha256 VERIFIED_GRAPH_SHA --output "$OUT/existing-graph" --limit 600
     wslpath -w "$OUT/existing-graph/index.html"
 
-Check actual path and use a stable checksum-verified snapshot, not a live DB. The default schema matches training/knowledge_graph.py: node(id,kind,properties), edge(id,source,relation,target,properties). The viewer opens it read-only and rejects a WAL file. It exports the first N sorted edges, not the complete graph. Use --focus 'exact-node-id' to export incident edges around a specific node, --limit up to 2000, or --schema custom.json for other explicitly mapped schemas (see graph_viewer.PICTOGLYPH_SCHEMA). The snapshot viewer may include reserved annotations; it is entirely separate from predictive experiments. Node properties may contain source paths; keep output private.
+Check actual path and use a stable checksum-verified snapshot, not a live DB. The default schema matches training/knowledge_graph.py: node(id,kind,properties), edge(id,source,relation,target,properties). The viewer opens it read-only and rejects a WAL file. It exports the first N sorted edges, not the complete graph. Use --search "part of a label or assertion" to retrieve incident edges for up to 100 matching nodes across the full snapshot, --relation EXACT_RELATION to restrict edge kinds, --focus 'exact-node-id' for a specific node, --limit up to 2000, or --schema custom.json for other explicitly mapped schemas (see graph_viewer.PICTOGLYPH_SCHEMA). The snapshot viewer may include reserved annotations; it is entirely separate from predictive experiments. Node properties may contain source paths; keep output private.
 
 ### New linked development cohort graph
 
@@ -102,7 +104,7 @@ Open index.html locally. Search, filter by node or relationship type, zoom/pan, 
 2. Compare ink, CNN and SigLIP2 representations, geometry, same-cohort retrieval and context controls. Look for source dominance and rare-class support.
 3. Fit ridge/CCA before deep alignment. Compare both directions and independent parallel relevance, not just exact pairs.
 4. Evaluate source-held-out and chronology/geography/material associations. The dependent-pair permutation null is exploratory, not causal evidence of historical transmission.
-5. Compare unigram and n-gram before transformers, separately for causal next-sign and image-free masked prediction. Partial-image restoration is its own experiment.
+5. Compare unigram and n-gram before transformers, separately for causal next-sign and image-free masked prediction. Partial-image restoration is its own experiment. Visual-neighbour experiments use linked neighbouring crop vectors instead of their transcribed labels; the target crop is absent. Visible-crop decoding predicts ordered sequences with an image classifier and a training-only language prior, using previous beam predictions instead of oracle previous labels. It assumes already correctly segmented, ordered crops, not unrestricted OCR or translation.
 6. Explore cross-script retrieval and the graph reference-only controls. A multilingual translation key assists only when independently aligned passages are available. No automatic decipherment claims.
 7. Review ambiguous results in the KG. Keep publisher annotations, reviewed assertions, and model candidates separate. Freeze a prospective holdout and seek independent specialist assessment before a feedback/retraining or production rollout.
 

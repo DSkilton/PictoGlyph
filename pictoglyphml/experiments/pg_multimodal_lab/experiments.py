@@ -256,6 +256,14 @@ def dispatch(config, cohort, job, out):
         predictions, extras = graph(config, cohort, job)
     elif family == "transfer":
         predictions = transfer(config, cohort, job)
+    elif family == "visual_neighbour":
+        visual = view(config, cohort, job["views"][0])
+        predictions = {"image_neighbours_" + job["mode"]: sequence.visual_neighbour_run(cohort, job, visual)}
+    elif family == "decode":
+        from .data import write_rows
+        extras, rows, segments = sequence.decode_run(cohort, job, view(config, cohort, job["views"][0]), config)
+        write_rows(out / "decoded_tokens.csv", rows)
+        write_rows(out / "decoded_segments.csv", segments)
     elif family == "sequence":
         visual = view(config, cohort, job["views"][0]) if job.get("visual_weight", 0) else None
         predictions = {"next_sign" if job["mode"] == "causal" else "missing_sign": sequence.run(cohort, job, config, visual)}

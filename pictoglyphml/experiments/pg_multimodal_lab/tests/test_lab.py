@@ -169,3 +169,35 @@ def test_cli_queue_resume(fixture, tmp_path, monkeypatch):
     c.write_text(json.dumps(config))
     with pytest.raises(ValueError, match="Plan/config/code changed"):
         main()
+
+
+def test_visual_neighbour_target_exclusion_and_decode(fixture, tmp_path):
+    config, _ = fixture
+    cohort = data.Cohort.create(config, subset="sequence")
+    vectors = data.load_view(config, "crop", cohort)
+    a, b = cohort.split(vectors)
+    contexts = sequence.image_context(cohort.val, b, 2, "masked")
+    changed = b.copy()
+    changed[0] = 10000
+    after = sequence.image_context(cohort.val, changed, 2, "masked")
+    np.testing.assert_array_equal(contexts[0], after[0])
+    assert not np.array_equal(contexts[1], after[1])
+    job = {"radius": 2, "mode": "masked", "control": "real", "seed": 17, "text_weight": 0.}
+    assert len(sequence.visual_neighbour_run(cohort, job, (a, b))) == len(b)
+    for weight in (0., .5):
+        result, rows, segments = sequence.decode_run(cohort, {"radius": 2, "lm_weight": weight, "seed": 17}, (a, b), config)
+        assert len(rows) == len(b) and len(segments) == 4
+        assert not result["oracle_previous_tokens_used"]
+        assert 0 <= result["sign_error_rate"] <= 1
+
+
+def test_existing_kg_schema_search(tmp_path):
+    from pictoglyphml.experiments.pg_multimodal_lab.graph_viewer import PICTOGLYPH_SCHEMA
+    db = tmp_path / "existing.sqlite"
+    with sqlite3.connect(db) as conn:
+        conn.executescript("CREATE TABLE node(id TEXT PRIMARY KEY,kind TEXT,properties TEXT); CREATE TABLE edge(id TEXT PRIMARY KEY,source TEXT,relation TEXT,target TEXT,properties TEXT);")
+        conn.executemany("INSERT INTO node VALUES(?,?,?)", [("p","Prediction", '{"record_id":"crop-7"}'),("l","PublisherLabel",'{"label":"Gardiner A1"}'),("a","Manuscript",'{"group":"artefact-9"}')])
+        conn.executemany("INSERT INTO edge VALUES(?,?,?,?,?)",[("1","p","PREDICTED_AS","l",'{"confidence":0.5}'),("2","l","OCCURS_IN","a",'{}')])
+    actual = sqlite_graph(db, data.digest(db), PICTOGLYPH_SCHEMA, 10, search="gardiner", relation="PREDICTED_AS")
+    assert {n["label"] for n in actual["nodes"]} == {"crop-7", "Gardiner A1"}
+    assert actual["edges"][0]["status"] == "model_candidate"
