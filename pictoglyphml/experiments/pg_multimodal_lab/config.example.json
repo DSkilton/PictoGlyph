@@ -1,0 +1,47 @@
+{
+  "manifest": "/srv/research/PictoGlyph/post-submission/approved-linked/manifest.csv",
+  "manifest_sha256": "REPLACE_WITH_VERIFIED_SHA256",
+  "unit": "occurrence",
+  "image_root": "/actual/approved/image/root",
+  "views": {
+    "siglip2-crop": {
+      "path": "/actual/development/only/siglip2-crop.npz",
+      "sha256": "REPLACE_WITH_VERIFIED_SHA256",
+      "profile": "record-original-encoder-checkpoint-and-preprocessing",
+      "uses_target_labels": false
+    },
+    "specialist-cnn": {
+      "path": "/actual/development/only/cnn/vectors.npy",
+      "sha256": "REPLACE_WITH_VERIFIED_SHA256",
+      "index": "/actual/development/only/cnn/index.csv",
+      "index_sha256": "REPLACE_WITH_VERIFIED_SHA256",
+      "id_key": "id",
+      "profile": "record-training-release-and-checkpoint",
+      "uses_target_labels": false
+    },
+    "source-image": {
+      "path": "/actual/development/only/source-image.npz",
+      "sha256": "REPLACE_WITH_VERIFIED_SHA256",
+      "profile": "record-full-image-or-passage-encoder",
+      "uses_target_labels": false
+    }
+  },
+  "text_views": {},
+  "partial_target_views": [],
+  "holdout_sources": [],
+  "seeds": [17, 41, 83],
+  "cohort_seed": 2026,
+  "max_train": 4000,
+  "max_validation": 1500,
+  "max_npz_gib": 2,
+  "max_pairs": 5000,
+  "permutations": 100,
+  "deep": false,
+  "device": "cpu",
+  "gpu_lock": "/actual/EXISTING/shared/gpu.lock",
+  "cpu_threads": 6,
+  "batch_size": 128,
+  "epochs": 12,
+  "joint_dimension": 64,
+  "learning_rate": 0.001
+}
