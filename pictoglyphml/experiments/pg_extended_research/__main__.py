@@ -110,6 +110,8 @@ def parser():
     q.add_argument('--synthetic-fraction',type=float,default=0)
     q.add_argument('--allow-synthetic',action='store_true')
     q.add_argument('--prune-fraction',type=float,default=0)
+    q.add_argument('--pause-file',type=Path,help='Request cooperative pause at the next completed training epoch.')
+    q.add_argument('--resume',action='store_true',help='Resume an explicitly paused run from its last epoch.')
     q=sub.add_parser('matrix');vision_args(q)
     q.add_argument('--seeds',type=csvints,default=[17,42,73])
     q.add_argument('--adaptive-lrs',type=csvfloats,default=[.0003,.001])
@@ -239,16 +241,41 @@ def main(argv=None):
     if args.command=='geometry' and (args.dbscan_max<3 or args.silhouette_max<3 or args.min_samples<2 or args.representatives<1 or args.max_representatives<1):
         raise ValueError('Invalid bounded clustering settings.')
     rows=load_release(args.manifest,args.release_sha256,getattr(args,'analysis_only',False))
-    out=fresh(args.output,args.manifest)
-    run_config(args,out,{'release_sha256':args.release_sha256,'development_rows':sum(r['partition']!='test' for r in rows)})
+    if args.command=='vision' and args.resume:
+        out=args.output.resolve()
+        if out.is_relative_to(args.manifest.resolve().parent):
+            raise ValueError('Output must be outside release directory.')
+        previous=json.loads((out/'status.json').read_text())
+        if previous['status']!='PAUSED' or not list(out.glob('*-latest.pt')):
+            raise ValueError('Only cooperatively paused runs can be resumed.')
+        if args.pause_file and args.pause_file.exists():
+            raise ValueError('Remove the pause file before resuming.')
+        from .common import environment
+        config=json.loads((out/'configuration.json').read_text())
+        current={k:str(v) if isinstance(v,Path) else v for k,v in vars(args).items()}
+        ignored={'resume','pause_file','gpu_lock','device'}
+        if any(config.get(k)!=v for k,v in current.items() if k not in ignored) or environment()['code_sha256']!=config['code_sha256']:
+            raise ValueError('Resume configuration or code differs.')
+        if str(config['device']).split(':')[0]!=args.device.split(':')[0]:
+            raise ValueError('Resume must use the same device type.')
+    else:
+        out=fresh(args.output,args.manifest)
+        run_config(args,out,{'release_sha256':args.release_sha256,'development_rows':sum(r['partition']!='test' for r in rows)})
     try:
         with threadpool_limits(limits=args.cpu_threads):
             if args.command=='matrix':
                 matrix(args,rows,out)
             elif args.command=='vision':
                 from .vision import train
+                from .checkpoint import TrainingPaused
                 with lock_context(args):
-                    train(rows,args,out)
+                    json_write(out/'status.json',{'status':'RUNNING','reserved_test_evaluated':False})
+                    try:
+                        train(rows,args,out)
+                    except TrainingPaused as exc:
+                        json_write(out/'status.json',{'status':'PAUSED','reason':str(exc),'reserved_test_evaluated':False})
+                        print(str(exc),flush=True)
+                        return
             else:
                 from .cache import cohort
                 from .common import csv_write
