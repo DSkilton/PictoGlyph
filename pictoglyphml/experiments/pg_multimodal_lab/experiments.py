@@ -62,8 +62,9 @@ def visual_experiment(config, cohort, job):
 def alignment(config, cohort, job):
     a = view(config, cohort, job["views"][0])
     b = text_features(cohort, job["text_mode"], job["seed"], config)
-    if job.get("control") == "shuffle":
-        permutation = shuffled_indices(cohort.train, job["seed"])
+    if job.get("control") in ("shuffle", "group_shuffle"):
+        field = "group" if job["control"] == "group_shuffle" else "source"
+        permutation = shuffled_indices(cohort.train, job["seed"], field)
         b = (b[0][permutation], b[1])
     if job.get("control") == "source":
         b = meta_features(cohort, ("source",), job["seed"])
