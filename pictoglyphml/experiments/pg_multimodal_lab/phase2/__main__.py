@@ -114,6 +114,9 @@ def cli():
     p.add_argument("--revision", default="main")
     p.add_argument("--max-shards", type=int, default=24)
     p.add_argument("--max-gib", type=float, default=3.)
+    p.add_argument("--max-shard-mib", type=float, help="Optional upper bound for an individual shard")
+    p.add_argument("--attempts", type=int, default=3)
+    p.add_argument("--resume", action="store_true")
     p = sub.add_parser("stage")
     p.add_argument("--download", required=True)
     p.add_argument("--output", required=True)
@@ -146,7 +149,7 @@ def cli():
     if args.command == "fetch":
         if args.max_shards < 1 or not 0 < args.max_gib <= 100:
             parser.error("Invalid acquisition budget")
-        fetch(args.dataset, args.output, args.revision, args.max_shards, args.max_gib)
+        fetch(args.dataset, args.output, args.revision, args.max_shards, args.max_gib, resume=args.resume, max_shard_mib=args.max_shard_mib, attempts=args.attempts)
     elif args.command == "stage":
         if args.per_group < 1 or args.max_rows < 4:
             parser.error("Invalid cohort bounds")
