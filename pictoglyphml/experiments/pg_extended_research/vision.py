@@ -18,6 +18,7 @@ from torch.utils.data import Dataset,DataLoader
 from sklearn.metrics import f1_score,balanced_accuracy_score
 
 from .baseline import GlyphCNN
+from .checkpoint import EpochCheckpoint
 from .common import safe_image, sha, json_write, csv_write, sampled
 
 OPTIMISERS=('adamw','adam','sgd','momentum','nag','rmsprop')
@@ -103,13 +104,17 @@ def contrastive_loss(a,b,temperature=.15):
     return F.cross_entropy(sim,labels)
 
 
-def pretrain(model,ds,args,device,output):
+def pretrain(model,ds,args,device,output,checkpoint):
     if args.pretrain=='none':
         return []
     auxiliary=Decoder(args.embedding_dim,args.size).to(device) if args.pretrain in ('masked','denoise') else nn.Sequential(nn.Linear(args.embedding_dim,args.embedding_dim),nn.ReLU(),nn.Linear(args.embedding_dim,64)).to(device)
     opt=torch.optim.AdamW(list(model.encoder.parameters())+list(auxiliary.parameters()),lr=args.pretrain_lr,weight_decay=args.weight_decay)
     history=[]
-    for ep in range(args.pretrain_epochs):
+    state=checkpoint.load('pretrain')
+    if state:
+        model.load_state_dict(state['model']);auxiliary.load_state_dict(state['auxiliary']);opt.load_state_dict(state['optimiser'])
+        history=state['history'];checkpoint.restore_rng(state)
+    for ep in range(len(history),args.pretrain_epochs):
         model.train();auxiliary.train();total=0.;count=0
         for x,_ in loader(ds,args,args.seed+ep+9000,True):
             x=x.to(device,non_blocking=True)
@@ -133,6 +138,7 @@ def pretrain(model,ds,args,device,output):
         entry={'epoch':ep+1,'loss':total/count,'examples':count}
         history.append(entry);json_write(output/'pretrain_history.json',history)
         print('pretraining',entry,flush=True)
+        checkpoint.save('pretrain',{'model':model.state_dict(),'auxiliary':auxiliary.state_dict(),'optimiser':opt.state_dict(),'history':history})
     torch.save({'encoder':model.encoder.state_dict(),'auxiliary':auxiliary.state_dict()},output/'pretrained.pt')
     return history
 
@@ -157,13 +163,18 @@ class Discriminator(nn.Module):
         return self.head(torch.cat((self.encoder(x),self.label(y)),dim=1)).flatten()
 
 
-def train_gan(ds,args,classes,device,out):
+def train_gan(ds,args,classes,device,out,checkpoint):
     seed_all(args.seed+40000)
     gen=Generator(classes,args.size).to(device);dis=Discriminator(classes).to(device)
     go=torch.optim.Adam(gen.parameters(),lr=args.gan_lr,betas=(.5,.999))
     do=torch.optim.Adam(dis.parameters(),lr=args.gan_lr,betas=(.5,.999))
     hist=[]
-    for ep in range(args.gan_epochs):
+    state=checkpoint.load('gan')
+    if state:
+        gen.load_state_dict(state['generator']);dis.load_state_dict(state['discriminator'])
+        go.load_state_dict(state['generator_optimiser']);do.load_state_dict(state['discriminator_optimiser'])
+        hist=state['history'];checkpoint.restore_rng(state)
+    for ep in range(len(hist),args.gan_epochs):
         gt=dt=0.;cnt=0
         for x,y in loader(ds,args,args.seed+ep+45000,True):
             x,y=x.to(device),y.to(device)
@@ -180,6 +191,8 @@ def train_gan(ds,args,classes,device,out):
             gt+=float(gl.detach())*n;dt+=float(dl.detach())*n;cnt+=n
         hist.append({'epoch':ep+1,'generator_loss':gt/cnt,'discriminator_loss':dt/cnt})
         json_write(out/'gan_history.json',hist)
+        print('GAN',hist[-1],flush=True)
+        checkpoint.save('gan',{'generator':gen.state_dict(),'discriminator':dis.state_dict(),'generator_optimiser':go.state_dict(),'discriminator_optimiser':do.state_dict(),'history':hist})
     gen.eval();torch.save(gen.state_dict(),out/'synthetic_generator.pt')
     from PIL import ImageDraw
     count=min(20,classes);y=torch.arange(count,device=device)
@@ -264,24 +277,39 @@ def train(rows,args,out):
     classes={name:i for i,name in enumerate(sorted({r['label'] for r in supervised}))}
     if len(classes)<2 or not any(r['label'] in classes for r in validation):
         raise ValueError('Need at least two training classes and supported validation data.')
-    for r in {r['id']:r for r in supervised+validation+(unsupervised if args.pretrain!='none' else [])}.values():
+    selected={r['id']:r for r in supervised+validation+(unsupervised if args.pretrain!='none' else [])}
+    print(f'Verifying {len(selected):,} development images',flush=True)
+    for index,r in enumerate(selected.values(),1):
         safe_image(args.image_root,r,check=True)
+        if index%10000==0 or index==len(selected):
+            print(f'Verified {index:,}/{len(selected):,} images',flush=True)
     seed_all(args.seed)
     model=GlyphCNN(len(classes),args.embedding_dim).to(device)
     tr=Images(supervised,args.image_root,classes,args.size);va=Images(validation,args.image_root,classes,args.size)
     ul=Images(unsupervised,args.image_root,classes,args.size)
     json_write(out/'cohort.json',{'classes':classes,'supervised_train':len(tr),'validation':len(va),'pretrain_pool':len(ul),'torch':str(torch.__version__),'architecture':'GlyphCNN identical layer structure to pg_visual_research.model.GlyphCNN','baseline_code_sha256':sha(Path(__file__).parent/'baseline.py')})
-    csv_write(out/'development_cohort.csv',supervised+validation,['id','sha256','label','group','partition'])
+    if not args.resume:
+        csv_write(out/'development_cohort.csv',supervised+validation,['id','sha256','label','group','partition'])
+    checkpoint=EpochCheckpoint(args,out)
     if device.type=='cuda':
         torch.cuda.reset_peak_memory_stats(device)
     start=time.perf_counter()
-    pretrain(model,ul,args,device,out)
-    gen=train_gan(tr,args,len(classes),device,out) if args.synthetic_fraction else None
+    pretrain(model,ul,args,device,out,checkpoint)
+    gen=train_gan(tr,args,len(classes),device,out,checkpoint) if args.synthetic_fraction else None
     seed_all(args.seed+100000)
     opt=optimiser(model,args.optimiser,args.lr,args.weight_decay,args.momentum)
     schedule=torch.optim.lr_scheduler.ReduceLROnPlateau(opt,mode='min',factor=.5,patience=2)
-    history=[];best=float('inf');bad=0
-    for ep in range(args.epochs):
+    history=[];best=float('inf');bad=0;best_state=None;previous_seconds=0.
+    state=checkpoint.load('supervised')
+    if state:
+        model.load_state_dict(state['model']);opt.load_state_dict(state['optimiser']);schedule.load_state_dict(state['scheduler'])
+        history=state['history'];best=state['best'];bad=state['bad'];best_state=state['best_state'];previous_seconds=state['wall_seconds']
+        checkpoint.restore_rng(state)
+        torch.save(best_state,out/'best.tmp')
+        (out/'best.tmp').replace(out/'best.pt')
+    for ep in range(len(history),args.epochs):
+        if bad>=args.patience:
+            break
         model.train();total=0.;correct=0;count=0;synthetic=0
         e_start=time.perf_counter()
         for x,y in loader(tr,args,args.seed+ep,True):
@@ -305,16 +333,18 @@ def train(rows,args,out):
         history.append(entry);json_write(out/'history.json',history);print(entry,flush=True)
         if val_loss<best:
             best=val_loss;bad=0
-            torch.save(model.state_dict(),out/'best.tmp')
+            best_state={key:value.detach().cpu().clone() for key,value in model.state_dict().items()}
+            torch.save(best_state,out/'best.tmp')
             (out/'best.tmp').replace(out/'best.pt')
         else:
             bad+=1
+        checkpoint.save('supervised',{'model':model.state_dict(),'optimiser':opt.state_dict(),'scheduler':schedule.state_dict(),'history':history,'best':best,'bad':bad,'best_state':best_state,'wall_seconds':previous_seconds+time.perf_counter()-start})
         if bad>=args.patience:
             break
     model.load_state_dict(torch.load(out/'best.pt',weights_only=True,map_location=device))
     final=evaluation(model,va,args,device)
-    elapsed=time.perf_counter()-start
-    experiment_settings={k:v for k,v in vars(args).items() if k not in ('seed','output','manifest','image_root','gpu_lock','release_sha256')}
+    elapsed=previous_seconds+time.perf_counter()-start
+    experiment_settings={k:v for k,v in vars(args).items() if k not in ('seed','output','manifest','image_root','gpu_lock','release_sha256','resume','pause_file')}
     signature=hashlib.sha256(json.dumps(experiment_settings,sort_keys=True,default=str).encode()).hexdigest()
     summary={'experiment_signature':signature,'status':'COMPLETED_DEVELOPMENT','optimiser':args.optimiser,'pretrain':args.pretrain,'synthetic_fraction':args.synthetic_fraction,'seed':args.seed,'cohort_seed':args.cohort_seed,'release_sha256':args.release_sha256,'cohort_sha256':sha(out/'development_cohort.csv'),'lr':args.lr,'weight_decay':args.weight_decay,'prune_fraction':args.prune_fraction,'pretrain_epochs':args.pretrain_epochs if args.pretrain!='none' else 0,'gan_epochs':args.gan_epochs if args.synthetic_fraction else 0,'epochs_completed':len(history),'best_epoch':min(history,key=lambda r:r['loss_supported'])['epoch'],'wall_seconds':elapsed,'peak_rss_kib_linux':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,'peak_vram_allocated_bytes':torch.cuda.max_memory_allocated(device) if device.type=='cuda' else None,'peak_vram_reserved_bytes':torch.cuda.max_memory_reserved(device) if device.type=='cuda' else None,'metrics':final,'reserved_test_evaluated':False}
     if args.export_embeddings:
