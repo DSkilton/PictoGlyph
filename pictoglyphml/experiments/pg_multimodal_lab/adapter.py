@@ -3,7 +3,7 @@ from pathlib import Path
 
 from .data import read_rows, verify, write_rows, digest, load_manifest
 
-ALLOWED = set("source script unit language style region material religion document_type date_min date_max latitude longitude damage text text_evidence source_reference sequence_id position sequence_evidence parallel_id parallel_evidence duplicate_cluster reviewer evidence".split())
+ALLOWED = set("source script unit language style region material religion document_type date_min date_max latitude longitude damage text text_evidence source_reference sequence_id position sequence_evidence parallel_id parallel_evidence duplicate_cluster reviewer evidence date_basis date_evidence parallel_kind alignment_status".split())
 
 
 def adapt(manifest, manifest_sha, context, context_sha, output):
