@@ -76,7 +76,7 @@ class ReviewTests(unittest.TestCase):
             image=staged/'image.png';image.write_bytes(pixels(1))
             manifest=staged/'manifest-staged.csv'
             rows=[dict(id='line1',group='g',image_path='image.png',sha256=sha(image),partition='train',
-                       original_partition='train',training_approved='false',source_reference='https://example.test/paris')]
+                       original_partition='train',publisher_gen_split='train',layout_region='MainZone',training_approved='false',source_reference='https://example.test/paris')]
             write_csv(manifest,rows)
             (staged/'staging.json').write_text(json.dumps({'manifest_sha256':sha(manifest),'source':{'kind':'catmus','publisher_test_used':False}}))
             prot=root/'protected.csv';write_csv(prot,[{'id':'other','group':'other','sha256':'a'*64}])
@@ -86,6 +86,11 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(json.loads((review/'audit.json').read_text())['exact_overlaps'],[])
             with self.assertRaisesRegex(ValueError,'Pending rights'):
                 catmus_review.release(SimpleNamespace(review=review,reviewer='Duncan',output=root/'approved'))
+            rows[0].pop('publisher_gen_split')
+            write_csv(manifest,rows)
+            (staged/'staging.json').write_text(json.dumps({'manifest_sha256':sha(manifest),'source':{'kind':'catmus','publisher_test_used':False}}))
+            with self.assertRaisesRegex(ValueError,'both publisher training split'):
+                catmus_review.audit(SimpleNamespace(staged=staged,output=root/'legacy-review',protected=[(prot,sha(prot))],protected_jsonl=[],inventory=inv,inventory_sha256=sha(inv)))
 
 
 def release(root):
