@@ -68,6 +68,11 @@ def chronology(rows, features, band, seed, permutations):
         centroids.append(np.mean(features[indices], axis=0))
     if len(records) < 4:
         raise BlockedData("Fewer than four held-out dated, consistently documented artefacts")
+    eligible_artefacts = len(records)
+    if len(records) > 200:
+        picked = sorted(np.random.default_rng(seed).choice(len(records), 200, replace=False))
+        records = [records[i] for i in picked]
+        centroids = [centroids[i] for i in picked]
     vectors = normalise(centroids)
     pairs = [(i, j) for i, j in combinations(range(len(records)), 2) if records[i][1] == records[j][1]]
     if not pairs:
@@ -93,7 +98,7 @@ def chronology(rows, features, band, seed, permutations):
         use = shuffled != -1
         if len(set(shuffled[use])) == 2:
             null.append(float(roc_auc_score(shuffled[use], scores[use])))
-    diagnostics = {"artefacts": len(records), "inconsistent_artefacts_excluded": inconsistent, "band_years": band, "positive_pairs": int(sum(actual == 1)), "negative_pairs": int(sum(actual == 0)), "ambiguous_pairs_excluded": int(sum(actual == -1)), "auc": observed, "null_mean": float(np.mean(null)) if null else None, "permutation_p_exploratory": (1 + sum(v >= observed for v in null)) / (1 + len(null)) if null else None, "valid_permutations": len(null), "caution": "Manuscript centroids, interval bounds, group-level source/script-stratified permutation; dependent pairs and catalogue bias remain. Not causal or a date predictor."}
+    diagnostics = {"artefacts": len(records), "eligible_artefacts_before_cap": eligible_artefacts, "inconsistent_artefacts_excluded": inconsistent, "band_years": band, "positive_pairs": int(sum(actual == 1)), "negative_pairs": int(sum(actual == 0)), "ambiguous_pairs_excluded": int(sum(actual == -1)), "auc": observed, "null_mean": float(np.mean(null)) if null else None, "permutation_p_exploratory": (1 + sum(v >= observed for v in null)) / (1 + len(null)) if null else None, "valid_permutations": len(null), "caution": "Manuscript centroids, interval bounds, group-level source/script-stratified permutation; dependent pairs and catalogue bias remain. Not causal or a date predictor."}
     details = [{"group_a": records[x][0], "group_b": records[y][0], "date_a": str(intervals[x]), "date_b": str(intervals[y]), "similarity": float(score), "relation": int(target)} for (x, y), score, target in zip(pairs, scores, actual, strict=True)]
     return diagnostics, details
 
@@ -298,6 +303,11 @@ def execute(config, job, output):
                 metrics[name] = summary(rows, seed)
                 write_rows(output / (name + ".csv"), rows)
         else:
+            groups = defaultdict(set)
+            for row in cohort.val:
+                groups[row["source"]].add(row["group"])
+            if not any(len(v) > 1 for v in groups.values()):
+                raise BlockedData("No cross-artefact validation pairs within a source")
             diagnostics = geometry(config, cohort, params)
     elif family == "text_sequence":
         rows = text_sequence(cohort, job["mode"], job["radius"], job["control"], seed)
@@ -305,6 +315,13 @@ def execute(config, job, output):
         write_rows(output / "codepoints.csv", rows)
         diagnostics = {"unit": "Unicode codepoint in a line transcription, not an image-aligned glyph", "target_image_used": False}
     elif family in ("occurrence_sequence", "visual_neighbour"):
+        if len({r["label"] for r in cohort.train}) < 2:
+            raise BlockedData("Fewer than two known training sign classes")
+        if job["radius"]:
+            for partition in (cohort.train, cohort.val):
+                positions = {(r["sequence_id"], int(r["position"])) for r in partition}
+                if not any((seq, pos - 1) in positions for seq, pos in positions):
+                    raise BlockedData("No adjacent verified sequence positions in a development partition")
         params = {**job, "family": "sequence" if family == "occurrence_sequence" else family, "visual_weight": 0., "text_weight": 0.}
         if "view" in job:
             params["views"] = [job["view"]]
