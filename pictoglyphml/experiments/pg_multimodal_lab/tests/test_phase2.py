@@ -1,6 +1,7 @@
 import io
 import json
 import tempfile
+import tarfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 from pictoglyphml.experiments.pg_multimodal_lab.data import Cohort, digest, read_rows, write_json, write_rows
-from pictoglyphml.experiments.pg_multimodal_lab.phase2.datasets import approve, select_files, stage
+from pictoglyphml.experiments.pg_multimodal_lab.phase2.datasets import approve, honkoku_rows, select_files, stage
 from pictoglyphml.experiments.pg_multimodal_lab.phase2.research import BlockedData, chronology, context, execute, metadata_links, parallel_rank, relation, text_sequence
 
 
@@ -63,6 +64,23 @@ class PhaseTwoTests(unittest.TestCase):
             r["parallel_evidence"] = ""
         with self.assertRaises(BlockedData):
             parallel_rank(cohort, features, "passage", True, 0., "real", 17)
+
+    def test_honkoku_rejects_test_and_low_confidence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "lines.tar"
+            image = io.BytesIO()
+            Image.new("L", (20, 10), 255).save(image, format="JPEG")
+            with tarfile.open(path, "w") as archive:
+                for key, split, distance, licence in [("ok", "train", .05, "CC-BY-4.0"), ("validation", "val", .01, "PDM-1.0"), ("test", "test", .0, "CC-BY-4.0"), ("noisy", "train", .2, "CC-BY-4.0"), ("restricted", "train", .0, "CC-BY-NC-4.0")]:
+                    metadata = {"image_id": key, "item_id": key, "split": split, "plain_text": "あいう", "edit_distance": distance, "image_license": licence, "iiif_image_url": "https://example.test/image", "iiif_region_url": "https://example.test/region", "image_index": 0}
+                    for suffix, content in [(".json", json.dumps(metadata).encode()), (".jpg", image.getvalue())]:
+                        member = tarfile.TarInfo(key + suffix)
+                        member.size = len(content)
+                        archive.addfile(member, io.BytesIO(content))
+            rows = [row for row, _ in honkoku_rows(path, "fixture")]
+            self.assertEqual({row["id"] for row in rows}, {"honkoku:ok", "honkoku:validation"})
+            self.assertEqual({row["partition"] for row in rows}, {"train", "validation"})
+            self.assertTrue(all(row["alignment_status"] == "automatic_line_alignment_filtered" for row in rows))
 
     def test_catmus_fixture_staging_approval_and_alignment(self):
         import pyarrow as pa
