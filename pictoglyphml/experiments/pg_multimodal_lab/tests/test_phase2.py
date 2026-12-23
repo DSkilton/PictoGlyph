@@ -10,6 +10,7 @@ import numpy as np
 from PIL import Image
 
 from pictoglyphml.experiments.pg_multimodal_lab.data import Cohort, digest, read_rows, write_json, write_rows
+from pictoglyphml.experiments.pg_multimodal_lab.phase2.__main__ import run, summarise
 from pictoglyphml.experiments.pg_multimodal_lab.phase2.datasets import approve, honkoku_rows, select_files, stage
 from pictoglyphml.experiments.pg_multimodal_lab.phase2.research import BlockedData, chronology, context, execute, metadata_links, parallel_rank, relation, text_sequence
 
@@ -117,6 +118,13 @@ class PhaseTwoTests(unittest.TestCase):
             result_dir.mkdir()
             result = execute(config, {"family": "alignment", "view": "line-gradient", "method": "ridge", "text_mode": "chars", "control": "group_shuffle", "seed": 17}, result_dir)
             self.assertIn("image_to_text_paired", result["metrics"])
+            run_root = root / "runs"
+            args = SimpleNamespace(output=run_root, view=["line-gradient"], priority=[5], resume=False, limit=1, only_job=None, stop_on_failure=True)
+            run(config, args)
+            args.resume = True
+            run(config, args)
+            _, statuses = summarise(run_root)
+            self.assertEqual(sum(r["status"] == "COMPLETE" for r in statuses), 2)
             overlap = root / "overlap.csv"
             write_rows(overlap, [{"id": "old", "group": "old", "sha256": rows[0]["sha256"]}])
             with self.assertRaises(ValueError):
