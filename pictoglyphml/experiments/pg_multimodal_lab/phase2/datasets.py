@@ -3,6 +3,8 @@ from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 import json
+import fcntl
+import time
 import re
 import tarfile
 
@@ -17,11 +19,11 @@ REPOS = {"catmus": CATMUS, "honkoku": HONKOKU}
 IMAGE_LICENSES = {"CC-BY-4.0", "PDM-1.0", "CC0-1.0"}
 
 
-def select_files(kind, siblings, max_shards, max_bytes):
+def select_files(kind, siblings, max_shards, max_bytes, max_file_bytes=None):
     eligible = []
     for item in siblings:
         name, size = item.rfilename, item.size
-        if size is None or size <= 0:
+        if size is None or size <= 0 or (max_file_bytes is not None and size > max_file_bytes):
             continue
         if kind == "catmus" and name.startswith("train/") and name.endswith(".parquet"):
             match = re.search(r"\.C-(\d+)\.", name)
@@ -46,25 +48,86 @@ def select_files(kind, siblings, max_shards, max_bytes):
     return selected
 
 
-def fetch(kind, output, revision, max_shards, max_gib):
+def fetch(kind, output, revision, max_shards, max_gib, *, resume=False, max_shard_mib=None, attempts=3):
     from huggingface_hub import HfApi, hf_hub_download
 
     output = Path(output).resolve()
-    info = HfApi().dataset_info(REPOS[kind], revision=revision, files_metadata=True)
-    pinned = info.sha
-    if not pinned or not re.fullmatch(r"[0-9a-f]{40}", pinned):
-        raise ValueError("Could not resolve immutable dataset revision")
-    files = select_files(kind, info.siblings, max_shards, int(max_gib * 1024**3))
-    output.mkdir(parents=True, exist_ok=False)
-    records = []
-    for name, size in files:
-        print(f"Downloading {name} ({size / 1024**2:.1f} MiB)", flush=True)
-        path = Path(hf_hub_download(REPOS[kind], name, repo_type="dataset", revision=pinned, local_dir=output)).resolve()
-        if not path.is_relative_to(output) or path.stat().st_size != size:
-            raise ValueError(f"Unexpected file size or location: {name}")
-        records.append({"path": str(path.relative_to(output)), "bytes": size, "sha256": digest(path)})
-    write_json(output / "download.json", {"kind": kind, "repository": REPOS[kind], "revision": pinned, "files": records, "publisher_test_used": False})
-    print(output / "download.json", flush=True)
+    if attempts < 1 or max_shards < 1 or not 0 < max_gib <= 100 or (max_shard_mib is not None and max_shard_mib <= 0):
+        raise ValueError("Invalid acquisition bounds")
+    settings = {"kind": kind, "repository": REPOS[kind], "requested_revision": revision, "max_shards": max_shards,
+                "max_bytes": int(max_gib * 1024**3), "max_file_bytes": None if max_shard_mib is None else int(max_shard_mib * 1024**2)}
+    output.mkdir(parents=True, exist_ok=resume)
+    with (output / ".download.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        plan_path = output / "download-plan.json"
+        progress_path = output / "download-progress.json"
+        final_path = output / "download.json"
+        if final_path.exists() and not plan_path.exists():
+            raise ValueError("Completed legacy acquisition; use its existing download.json or a fresh output.")
+        if plan_path.exists():
+            plan = json.loads(plan_path.read_text())
+            if not resume or plan["settings"] != settings:
+                raise ValueError("Resume requires the original acquisition settings; use a new output for a different cohort.")
+        else:
+            info = HfApi().dataset_info(REPOS[kind], revision=revision, files_metadata=True)
+            pinned = info.sha
+            if not pinned or not re.fullmatch(r"[0-9a-f]{40}", pinned):
+                raise ValueError("Could not resolve immutable dataset revision")
+            selected = select_files(kind, info.siblings, max_shards, settings["max_bytes"], settings["max_file_bytes"])
+            upstream = {item.rfilename: getattr(getattr(item, "lfs", None), "sha256", None) for item in info.siblings}
+            plan = {"settings": settings, "revision": pinned, "files": [{"path": name, "bytes": size, "upstream_sha256": upstream[name]} for name, size in selected]}
+            write_json(plan_path, plan)
+        pinned = plan["revision"]
+        if not re.fullmatch(r"[0-9a-f]{40}", pinned):
+            raise ValueError("Invalid pinned revision")
+        planned = {item["path"]: item["bytes"] for item in plan["files"]}
+        upstream = {item["path"]: item.get("upstream_sha256") for item in plan["files"]}
+        if len(planned) != len(plan["files"]) or not planned or len(planned) > max_shards or sum(planned.values()) > settings["max_bytes"]:
+            raise ValueError("Invalid planned file budget")
+        records = {}
+        if progress_path.exists():
+            progress = json.loads(progress_path.read_text())
+            if progress["plan_sha256"] != digest(plan_path):
+                raise ValueError("Acquisition plan changed")
+            records = {r["path"]: r for r in progress["files"]}
+            if not records.keys() <= planned.keys():
+                raise ValueError("Unexpected completed shard")
+        print(f"Acquisition revision {pinned}: {len(planned)} shards, {sum(planned.values()) / 1024**2:.1f} MiB", flush=True)
+        for name, size in planned.items():
+            expected = (output / name).resolve()
+            valid_shard = (name.startswith("train/") and name.endswith(".parquet")) if kind == "catmus" else (name.startswith("data/") and name.endswith(".tar"))
+            if not valid_shard or not expected.is_relative_to(output) or size <= 0 or (settings["max_file_bytes"] is not None and size > settings["max_file_bytes"]):
+                raise ValueError(f"Invalid planned shard: {name}")
+            if name in records:
+                record = records[name]
+                if record["bytes"] != size or not expected.is_file() or expected.stat().st_size != size:
+                    raise ValueError(f"Previously verified shard missing or changed: {name}")
+                verify(expected, record["sha256"])
+                if upstream[name] and record["sha256"] != upstream[name]:
+                    raise ValueError(f"Upstream digest mismatch: {name}")
+                print(f"Verified existing {name}", flush=True)
+                continue
+            for attempt in range(1, attempts + 1):
+                print(f"Downloading {name} ({size / 1024**2:.1f} MiB), attempt {attempt}/{attempts}", flush=True)
+                try:
+                    path = Path(hf_hub_download(REPOS[kind], name, repo_type="dataset", revision=pinned, local_dir=output)).resolve()
+                except (OSError, RuntimeError) as exc:
+                    if attempt == attempts:
+                        raise
+                    print(f"Download interrupted: {exc}; retrying", flush=True)
+                    time.sleep(min(30, 2**attempt))
+                    continue
+                break
+            if path != expected or not path.is_file() or path.stat().st_size != size:
+                raise ValueError(f"Unexpected file size or location: {name}")
+            actual = digest(path)
+            if upstream[name] and actual != upstream[name]:
+                raise ValueError(f"Upstream digest mismatch: {name}")
+            records[name] = {"path": name, "bytes": size, "sha256": actual}
+            write_json(progress_path, {"plan_sha256": digest(plan_path), "files": list(records.values())})
+        write_json(final_path, {"kind": kind, "repository": REPOS[kind], "revision": pinned,
+                               "files": [records[name] for name in planned], "publisher_test_used": False})
+        print(final_path, flush=True)
 
 
 def catmus_rows(path, reference):
