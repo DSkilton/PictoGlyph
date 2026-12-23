@@ -8,7 +8,7 @@ from pathlib import Path
 
 from ..pg_extended_research.common import json_write, sha, verify
 from ..pg_multimodal_lab.data import read_rows
-from ..pg_multimodal_lab.phase2.datasets import approve
+from ..pg_multimodal_lab.phase2.datasets import approve, validate_catmus_development
 from .library import json_strings
 
 CARD='https://huggingface.co/datasets/CATMuS/medieval/tree/e11965909ba89dea89476f665fc4d8541b0bf7a1'
@@ -41,6 +41,7 @@ def audit(args):
         raise ValueError('Duplicate staged bytes')
     match=[];groups=defaultdict(list)
     for row in rows:
+        validate_catmus_development(row)
         if row['training_approved']!='false' or row['original_partition']!='train' or row['partition'] not in ('train','validation'):
             raise ValueError('Unexpected staged row')
         image=(staged/row['image_path']).resolve(strict=True)
@@ -79,12 +80,14 @@ def audit(args):
         policy=next((url for key,url in POLICIES.items() if key in source.lower()),'')
         template.append({'group':group,'shelfmark':first.get('original_group',''),'partition':first['partition'],
                          'lines':len(members),'date_min':first.get('date_min',''),'date_max':first.get('date_max',''),
-                         'source_reference':source,'publisher_licence':CARD,'institution_policy':policy,
+                         'source_reference':source,'source_project':first.get('source',''),'publisher_licence':CARD,'institution_policy':policy,
+                         'publisher_century':first.get('publisher_century',''),'date_review':first.get('date_review',''),'date_review_reference':first.get('date_review_reference',''),
                          'item_rights_evidence':'','rights_decision':'PENDING','parent_and_near_overlap_review':'PENDING','reviewer':''})
     with (output/'rights-review.csv').open('x',newline='',encoding='utf8') as f:
         w=csv.DictWriter(f,fieldnames=list(template[0]));w.writeheader();w.writerows(template)
     json_write(output/'audit.json',{'staged':str(staged),'manifest_sha256':sha(manifest),'protected':specs,'protected_jsonl':jsonl_specs,
         'inventory':str(inventory),'inventory_sha256':args.inventory_sha256,'exact_overlaps':match,
+        'publisher_gen_split':dict(Counter(r['publisher_gen_split'] for r in rows)), 'pending_date_groups':sorted({r['group'] for r in rows if r.get('date_review')=='CONFLICT_PENDING'}),
         'groups':len(groups),'lines':len(rows),'partitions':dict(Counter(r['partition'] for r in rows)),
         'scope':'local noncommercial post-submission research only; no redistribution or production approval',
         'rights_and_near_overlap':'PENDING_HUMAN_REVIEW','reserved_test_evaluated':False})
@@ -100,6 +103,8 @@ def release(args):
     manifest=staged/'manifest-staged.csv'
     verify(manifest,audit_record['manifest_sha256'])
     rows=read_rows(manifest)
+    for row in rows:
+        validate_catmus_development(row)
     groups={r['group'] for r in rows}
     decisions=read_rows(review/'rights-review.csv')
     if len(decisions)!=len(groups) or {r['group'] for r in decisions}!=groups:
