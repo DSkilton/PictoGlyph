@@ -2,16 +2,18 @@ import io
 import json
 import tempfile
 import tarfile
+import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
 
 from pictoglyphml.experiments.pg_multimodal_lab.data import Cohort, digest, read_rows, write_json, write_rows
 from pictoglyphml.experiments.pg_multimodal_lab.phase2.__main__ import run, summarise
-from pictoglyphml.experiments.pg_multimodal_lab.phase2.datasets import approve, honkoku_rows, select_files, stage
+from pictoglyphml.experiments.pg_multimodal_lab.phase2.datasets import approve, fetch, honkoku_rows, select_files, stage
 from pictoglyphml.experiments.pg_multimodal_lab.phase2.research import BlockedData, chronology, context, execute, metadata_links, parallel_rank, relation, text_sequence
 
 
@@ -21,6 +23,42 @@ class PhaseTwoTests(unittest.TestCase):
         selected = select_files("catmus", files, 3, 20)
         self.assertEqual(len(selected), 2)
         self.assertTrue(all(n.startswith("train/") for n, _ in selected))
+
+    def test_resumable_download_with_per_shard_cap(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "download"
+            output.mkdir()
+            names = ["train/L-Lat.C-7.A.parquet", "train/L-Lat.C-8.B.parquet", "train/L-Lat.C-9.big.parquet", "test/forbidden.parquet"]
+            items = [SimpleNamespace(rfilename=n, size=size) for n, size in zip(names, [4, 4, 100000000, 4])]
+            requested = []
+            failed = True
+            def fake_download(repo, name, *, repo_type, revision, local_dir):
+                self.assertEqual(revision, "a" * 40)
+                requested.append(name)
+                if name == names[1] and failed:
+                    raise RuntimeError("simulated CAS failure")
+                path = Path(local_dir) / name
+                path.parent.mkdir(exist_ok=True)
+                path.write_bytes(b"test")
+                return str(path)
+            api = SimpleNamespace(dataset_info=lambda *a, **kw: SimpleNamespace(sha="a" * 40, siblings=items))
+            hub = SimpleNamespace(HfApi=lambda: api, hf_hub_download=fake_download)
+            with patch.dict(sys.modules, {"huggingface_hub": hub}):
+                with self.assertRaises(RuntimeError):
+                    fetch("catmus", output, "main", 4, 1, resume=True, max_shard_mib=1, attempts=1)
+                self.assertEqual(requested, names[:2])
+                self.assertFalse((output / "download.json").exists())
+                self.assertTrue((output / "download-progress.json").exists())
+                failed = False
+                fetch("catmus", output, "main", 4, 1, resume=True, max_shard_mib=1, attempts=1)
+                self.assertEqual(requested, [*names[:2], names[1]])
+                record = json.loads((output / "download.json").read_text())
+                self.assertEqual([r["path"] for r in record["files"]], names[:2])
+                with self.assertRaises(ValueError):
+                    fetch("catmus", output, "main", 5, 1, resume=True, max_shard_mib=1)
+                (output / names[0]).write_bytes(b"oops")
+                with self.assertRaises(ValueError):
+                    fetch("catmus", output, "main", 4, 1, resume=True, max_shard_mib=1)
 
     def test_dates_use_interval_and_group_unit(self):
         self.assertEqual(relation((901, 1000), (901, 1000), 100), 1)
