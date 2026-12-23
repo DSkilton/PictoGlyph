@@ -13,7 +13,7 @@ from PIL import Image
 
 from pictoglyphml.experiments.pg_multimodal_lab.data import Cohort, digest, read_rows, write_json, write_rows
 from pictoglyphml.experiments.pg_multimodal_lab.phase2.__main__ import run, summarise
-from pictoglyphml.experiments.pg_multimodal_lab.phase2.datasets import approve, fetch, honkoku_rows, select_files, stage
+from pictoglyphml.experiments.pg_multimodal_lab.phase2.datasets import approve, catmus_rows, fetch, honkoku_rows, select_files, stage
 from pictoglyphml.experiments.pg_multimodal_lab.phase2.research import BlockedData, chronology, context, execute, metadata_links, parallel_rank, relation, text_sequence
 
 
@@ -121,6 +121,26 @@ class PhaseTwoTests(unittest.TestCase):
             self.assertEqual({row["partition"] for row in rows}, {"train", "validation"})
             self.assertTrue(all(row["alignment_status"] == "automatic_line_alignment_filtered" for row in rows))
 
+    def test_catmus_preserves_original_row_offsets_and_quarantines_date_conflict(self):
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+
+        with tempfile.TemporaryDirectory() as folder:
+            shard = Path(folder) / "fixture.parquet"
+            fields = {"im": {"bytes": b"fixture", "path": None}, "text": "text", "shelfmark": "Salamanca, Biblioteca Histórica USAL, 2011", "project": "fixture", "century": 14, "language": "Castilian", "region": "MainZone", "script_type": "style"}
+            pq.write_table(pa.Table.from_pylist([dict(fields, gen_split="test"), dict(fields, gen_split="train"), dict(fields, gen_split="dev")]), shard)
+            rows = [row for row, _ in catmus_rows(shard, "fixture")]
+            self.assertEqual(len(rows), 1)
+            row = rows[0]
+            self.assertEqual(row["source_reference"], "fixture#row=1")
+            self.assertEqual(row["publisher_century"], "14")
+            self.assertEqual(row["date_review"], "CONFLICT_PENDING")
+            self.assertFalse(row["date_min"] or row["date_max"] or row["region"])
+            self.assertEqual(row["layout_region"], "MainZone")
+            pq.write_table(pa.Table.from_pylist([fields]), shard)
+            with self.assertRaisesRegex(ValueError, "Unexpected CATMuS schema"):
+                list(catmus_rows(shard, "fixture"))
+
     def test_catmus_fixture_staging_approval_and_alignment(self):
         import pyarrow as pa
         import pyarrow.parquet as pq
@@ -135,16 +155,19 @@ class PhaseTwoTests(unittest.TestCase):
                 image.putpixel((i + 1, 4), 0)
                 buffer = io.BytesIO()
                 image.save(buffer, format="PNG")
-                records.append({"im": {"bytes": buffer.getvalue(), "path": None}, "text": ("alpha beta" if i % 2 else "gamma delta") + str(i), "shelfmark": f"MS {i // 3}", "project": "fixture", "century": 11 + (i // 3) % 3, "language": "Latin", "region": "France", "script_type": "style"})
+                records.append({"im": {"bytes": buffer.getvalue(), "path": None}, "text": ("alpha beta" if i % 2 else "gamma delta") + str(i), "shelfmark": f"MS {i // 3}", "project": "fixture", "century": 11 + (i // 3) % 3, "language": "Latin", "region": "MainZone", "script_type": "style", "gen_split": "train"})
+            records.extend([dict(records[0], gen_split="dev"), dict(records[1], gen_split="test"), dict(records[2], gen_split=None)])
             shard = download / "train/fixture.parquet"
             pq.write_table(pa.Table.from_pylist(records), shard)
             write_json(download / "download.json", {"kind": "catmus", "repository": "CATMuS/medieval", "revision": "a"*40, "files": [{"path": "train/fixture.parquet", "sha256": digest(shard)}], "publisher_test_used": False})
             staged = root / "stage"
-            stage(download, staged, 3, 36, 17)
+            self.assertEqual(len(list(catmus_rows(shard, "fixture"))), 36)
+            stage(download, staged, 3, 100, 17)
             manifest = staged / "manifest-staged.csv"
             rows = read_rows(manifest)
             self.assertEqual(len(rows), 36)
             self.assertTrue(all(r["training_approved"] == "false" for r in rows))
+            self.assertTrue(all(r["publisher_gen_split"] == "train" and r["region"] == "" and r["layout_region"] == "MainZone" for r in rows))
             protected = root / "protected.csv"
             write_rows(protected, [{"id": "old", "group": "old", "sha256": "b"*64}])
             approved = root / "approved"
