@@ -134,7 +134,7 @@ def catmus_rows(path, reference):
     import pyarrow.parquet as pq
 
     file = pq.ParquetFile(path)
-    columns = ["im", "text", "shelfmark", "project", "century", "language", "region", "script_type"]
+    columns = ["im", "text", "shelfmark", "project", "century", "language", "region", "script_type", "gen_split"]
     if not set(columns).issubset(file.schema_arrow.names):
         raise ValueError(f"Unexpected CATMuS schema in {path}")
     offset = 0
@@ -142,6 +142,8 @@ def catmus_rows(path, reference):
         for raw in batch.to_pylist():
             index = offset
             offset += 1
+            if raw["gen_split"] != "train":
+                continue
             shelfmark = str(raw["shelfmark"] or "").strip()
             project = str(raw["project"] or "").strip()
             image = raw["im"]
@@ -152,13 +154,24 @@ def catmus_rows(path, reference):
             ref = f"{reference}#row={index}"
             row = {"id": "catmus:" + sha256(ref.encode()).hexdigest(), "group": "catmus:" + " ".join(shelfmark.casefold().split()),
                    "source": "CATMuS:" + project, "script": "Latin", "language": str(raw["language"] or ""),
-                   "region": str(raw["region"] or ""), "style": str(raw["script_type"] or ""), "label": "", "unit": "passage",
+                   "region": "", "layout_region": str(raw["region"] or ""), "style": str(raw["script_type"] or ""), "label": "", "unit": "passage",
                    "text": text, "text_evidence": ref, "source_reference": ref, "alignment_status": "publisher_line_transcription",
                    "image_license": "CC-BY-4.0 (dataset card; underlying source review required)", "text_license": "CC-BY-4.0",
-                   "original_group": shelfmark, "original_partition": "train"}
+                   "original_group": shelfmark, "original_partition": "train", "publisher_gen_split": "train"}
             if isinstance(century, int) and 1 <= century <= 21:
-                row.update(date_min=str((century - 1) * 100 + 1), date_max=str(century * 100), date_basis="manuscript_century", date_evidence=ref)
+                row.update(publisher_century=str(century), date_min=str((century - 1) * 100 + 1), date_max=str(century * 100), date_basis="manuscript_century", date_evidence=ref)
+                if "salamanca" in shelfmark.casefold() and re.search(r"\b2011\b", shelfmark):
+                    row.update(date_min="", date_max="", date_basis="", date_evidence="", date_review="CONFLICT_PENDING", date_review_reference="https://www.cervantesvirtual.com/obra/sumarios-de-historia-universal-y-de-espana-ms-2011-1054229/")
             yield row, image["bytes"]
+
+
+def validate_catmus_development(row):
+    if row.get("original_partition") != "train" or row.get("publisher_gen_split") != "train":
+        raise ValueError("CATMuS row lacks both publisher training split guarantees; restage from verified source shards.")
+    if "layout_region" not in row or (row.get("region") and not row.get("region_evidence")):
+        raise ValueError("CATMuS geographic region must be separately evidenced; restage legacy layout metadata.")
+    if row.get("date_review") == "CONFLICT_PENDING" and (row.get("date_min") or row.get("date_max")):
+        raise ValueError("Conflicting manuscript date requires adjudication before chronology use.")
 
 
 def honkoku_rows(path, reference):
@@ -301,6 +314,9 @@ def approve(staged, expected, protected, reviewer, review_reference, output):
     rows = read_rows(manifest)
     if not rows or any(r.get("training_approved") != "false" or r.get("partition") not in ("train", "validation") or r.get("unit") != "passage" or not r.get("text_evidence") or not r.get("image_license") or not r.get("text_license") for r in rows):
         raise ValueError("Invalid staged dataset")
+    for row in rows:
+        if row.get("source", "").startswith("CATMuS:"):
+            validate_catmus_development(row)
     if any(r["id"] in ids or r["group"] in groups or r["sha256"].lower() in hashes for r in rows):
         raise ValueError("Exact overlap with protected release; review before proceeding")
     output.mkdir(parents=True, exist_ok=False)
