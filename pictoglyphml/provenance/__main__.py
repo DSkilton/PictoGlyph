@@ -1,4 +1,4 @@
-"""Create a local decision record for one development seed. No database or network access."""
+"""Check historical evidence or record one development decision offline."""
 
 import argparse
 from pathlib import Path
@@ -50,6 +50,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('demo', help='Generate a synthetic comparison and decision').add_argument('output', type=Path)
+    audit = commands.add_parser('audit', help='Check saved evidence without making decisions')
+    audit.add_argument('roots', nargs='+', type=Path, help='Experiment archives or individual run directories')
+    audit.add_argument('--specialist', type=Path, help='Optional specialist evidence JSON')
+    audit.add_argument('--output', type=Path, help='New private directory outside the archives. Default is stdout')
     for name in ('prepare', 'export'):
         sub = commands.add_parser(name)
         sub.add_argument('run', type=Path, help='Observation learning development directory')
@@ -60,7 +64,11 @@ def main(argv=None):
             sub.add_argument('--policy', type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        if args.command == 'demo':
+        if args.command == 'audit':
+            from .historical import audit_history
+            report = audit_history(args.roots, args.specialist, args.output)
+            print(encode(report['totals'] if args.output else report).decode('utf-8').rstrip())
+        elif args.command == 'demo':
             demo(args.output)
         elif args.command == 'prepare':
             prepare(load_comparison(args.run, args.seed), args.output)

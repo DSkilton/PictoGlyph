@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import fmean, stdev
 from types import MappingProxyType
 
-from .files import digest, encode, read, sha256
+from .files import digest, encode, linked, read, sha256
 
 
 SCORES = ('top_1', 'top_5', 'top_10', 'macro_top_1', 'mrr')
@@ -87,7 +87,10 @@ def _scores(directory, summary, expected, seeds, seed, validation, unsupported):
     if set(summary['aggregate']) != expected:
         raise ValueError('Unexpected aggregate model set')
     for current, recorded in zip(seeds, summary['per_seed'], strict=True):
-        values, fingerprint = read(directory / f'seed-{current}' / 'comparison.json')
+        folder = directory / f'seed-{current}'
+        if linked(folder):
+            raise ValueError('Linked seed directory')
+        values, fingerprint = read(folder / 'comparison.json')
         if not isinstance(values, dict) or set(values) != expected or encode(values) != encode(recorded):
             raise ValueError('Comparison differs from the configured seed or summary')
         for scores in values.values():

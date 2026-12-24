@@ -65,6 +65,32 @@ A review supplies `action` (`APPROVED` or `OVERRIDDEN`), `selectedId`, `reviewer
 - The dataset manifest fingerprints the source observations, embedding inputs, reviewed index and relevance file. The output binds the dataset digest, configuration, exact comparison file and measured scores. Each parameter digest identifies the model name, seed and configuration fingerprint. The model version and code revision identify the recorded observation-learning implementation. Preserve model weights and their checksums separately.
 - Policy and output files may contain sensitive research metadata. Keep them private. Never put names, credentials, prompts or paths in identifiers. Only approved fields and digests cross the boundary. Hashes can still link records. This does not authenticate inputs, prove policy preregistration or establish a historical interpretation.
 
+## Auditing historical records
+
+Run a read-only check on an experiment directory or on one or more archives. Use Python 3.11 or later from the repository root.
+
+```bash
+python -B -m pictoglyphml.provenance audit runs/example
+python -B -m pictoglyphml.provenance audit archive/experiments mirror/experiments --specialist specialist_evidence.json --output private-audit
+```
+
+The first command prints JSON to stdout. The second creates a new private directory containing `audit.json` and a Git ignore file. The parent directory must exist. Keep this output outside the input trees and out of source control. It includes relative run names and digests. No network, training, model deserialisation, database connection or decision export occurs.
+
+The scan looks for `summary.json` in the supplied directories and up to three levels below them. It skips linked and hidden subdirectories. An evaluation manifest blocks descent. Pass equivalent archive roots to compare mirrors. Each copy is checked separately. Matching relative names count once when summary digests, checked evidence and outcomes agree. Differences are reported as `conflict` and excluded from verified totals. Individual run directories use their folder names as keys.
+
+| Evidence | Checks performed |
+| --- | --- |
+| Observation learning | Reviewed development split, configured seed comparisons and aggregate scores |
+| Modality fusion | Parent declarations, validation membership, context links, shuffle counts, per-seed scores and saved cosine rankings. Ranks beyond the displayed candidates use the saved first rank. |
+| MMM validation | Output digests, paired predictions and retrieval scores. A recorded sensitivity choice is checked against its existing rule. |
+| Older pilots and ablations | Seed coverage and arithmetic of reported means and deviations only |
+| Restoration recognition | Case ledger, saved top-1 predictions, paired changes and aggregates. Top-5 uses reported values. |
+| Optional specialist report | Source hashes and reconstructed report rows. The gate experiment can also be in an `annotations` directory next to `experiments`. Absolute source paths in the report are ignored. |
+
+`verified` applies only to the checks above. Prediction and ranking totals count saved rows across methods and seeds. They can repeat a query. A successful command means the scan finished. Inspect `totals.statuses`, per-record warnings and the separate specialist results for exceptions. Protected, frozen and post-hoc records are set aside. Unrecognised summaries and parent containers are inventoried as `unassessed`. Missing or malformed evidence, inconsistent data and conflicting mirrors do not contribute to verified metric totals.
+
+The audit cannot establish independent preregistration, usage rights, registered revisions or import authority. Preserve explicit negative declarations and provisional status. Never turn this report into a retrospective decision policy.
+
 ## Tests
 
 ```bash

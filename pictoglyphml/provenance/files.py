@@ -2,6 +2,7 @@ import hashlib
 import json
 import math
 import re
+import stat
 from decimal import Decimal
 from pathlib import Path
 
@@ -36,8 +37,16 @@ def _number(raw):
     return value
 
 
+def linked(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    if hasattr(path, 'is_junction'):
+        return path.is_junction()
+    return bool(path.exists() and getattr(path.lstat(), 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
 def read(path: Path, limit: int = 8 << 20):
-    if path.is_symlink() or not path.is_file():
+    if linked(path) or not path.is_file():
         raise ValueError('A required regular file is missing')
     with path.open('rb') as stream:
         raw = stream.read(limit + 1)
