@@ -1,9 +1,7 @@
+import {sampleRecords as records} from './sampleRecords.js';
+import {metadata} from './collection.js';
+
 const copy=value=>structuredClone(value);
-const records=[
-    {id:1,scriptKey:'egyptian-hieroglyphic',scriptName:'Egyptian hieroglyphic',languageName:'Illustrative Egyptian',symbolCode:'Sample A',metadataAssertions:[{field:'material',value:null,status:'UNKNOWN',evidence:'Example missing field'}]},
-    {id:2,scriptKey:'linear-b',scriptName:'Linear B',languageName:'Illustrative Mycenaean Greek',symbolCode:'Sample B',metadataAssertions:[{field:'material',value:'clay',status:'SOURCE_RECORDED',evidence:'Fictional source statement'}]},
-    {id:3,scriptKey:'cuneiform',scriptName:'Cuneiform',languageName:null,symbolCode:'Sample C',metadataAssertions:[{field:'material',value:null,status:'UNKNOWN',evidence:'Example missing field'}]}
-].map(row=>({...row,sourceObservationId:100+row.id,sourceRevision:1,releaseId:1,releaseKey:'fictional-demonstration',hasImage:false,sourceCitation:'Synthetic demonstration only — not an archaeological record',rightsEvidence:'Fictional metadata; no source image',sourceSha256:'Not applicable',cropSha256:'Not applicable'}));
 const specialisms=[{id:1,name:'Ancient writing systems'},{id:2,name:'Digital heritage'},{id:3,name:'Epigraphy'}];
 const example={field:'material',proposedValue:'clay',rationale:'Fictional example for testing the contribution workflow.',confidence:'MODERATE',citations:[{citation:'Fictional example source',locator:'Example 1'}]};
 const deny=async()=>{throw new Error('Sample workspace has no real accounts. Exit the sample to sign in.');};
@@ -34,9 +32,12 @@ export function createDemoClient() {
         specialisms:async()=>copy(specialisms),
         selected:async()=>copy(specialisms.filter(s=>selected.includes(s.id))),
         profile:async data=>{profile={...profile,displayName:data.displayName,orcid:data.orcid,biography:data.biography};selected=copy(data.specialismIds);},
-        catalogue:async({script,missingField}={})=>({releaseId:1,observations:copy(records.filter(r=>(!script||script.toLowerCase()===r.scriptKey)&&(!missingField||!r.metadataAssertions.some(a=>a.field===missingField&&a.value!=null&&['VERIFIED','SOURCE_RECORDED'].includes(a.status))))),nextAfterId:null}),
+        catalogue:async({script,missingField}={})=>({
+            releaseId:1, nextAfterId:null,
+            observations:copy(records.filter(r=>(!script||script.toLowerCase()===r.scriptKey)&&(!missingField||metadata(r,missingField)==null)))
+        }),
         observation:async id=>copy(record(id)),
-        image:()=>null,
+        image:id=>'/assets/signs/'+record(id).symbolCode.toLowerCase()+'.svg',
         mine:async()=>({contributions:copy(mine),nextAfterId:null}),
         pending:async()=>({contributions:copy(reviews.filter(r=>r.state==='SUBMITTED')),nextAfterId:null}),
         create:async data=>{const row=draftRow(next++,record(data.observationId),data.field,data.draft,'DRAFT');mine.push(row);return copy(row);},

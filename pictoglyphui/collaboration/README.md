@@ -34,3 +34,32 @@ The same `npm run dev:preview` command enables Sign review without Python or a d
 ## Interactive sample workspace
 
 The academic build includes an explicit browser-only sample workspace, entered from the real sign-in page. It uses a separate in-memory client and synthetic records, no account credentials, no live API calls, no local storage, no real database writes. The sample supports navigation, filters, drafting, revisions, submissions, reviewing an independent fictional contribution and profile editing. Exiting unmounts the sample and discards all changes. The local development read-only preview and research workspace remain separate. Sample mode cannot create an authenticated session or access real catalogue records. Keep the Caddy access gate active for this pilot.
+
+## Dashboard and catalogue
+
+The academic dashboard opens after sign-in or when you choose **Explore interactive sample**. In the sample, try the gallery, a distribution bar, or **Find missing materials**. The catalogue supports grid and list views. Search by name, sign code, source observation ID or place. Select **Filters** for language, location, material, object type, image and inclusive date-range filters. Use negative years for BCE. Dates require a recorded start and end.
+
+Live dashboard figures describe the observations loaded for the current published release. The portal labels partial results and keeps subsequent pages pinned to that release. Name, text, image, date and contextual filtering use loaded rows. Script and missing-field searches can query the release directly. If a script is outside the loaded page, enter its exact script key in Filters. The activity counts show a plus sign when more results are available.
+
+Open a record to zoom, rotate and inspect the evidence. Select two or three observations for side-by-side comparison. Overlay any pair with available images, select the layer to move, adjust opacity and drag to align. The arrow keys pan, + and − zoom, R rotates, and 0 resets the selected layer. These visual aids do not measure actual size or infer relationships.
+
+The suggestion form keeps unfinished edits in the mounted workspace's memory. Reopen the same observation or contribution revision to resume editing. **Save draft** or **Save revision** explicitly writes through the session client. Submit a saved draft separately under **My work**. Reload, workspace changes and sign-out discard in-memory edits. Sample changes always disappear on exit. Reviewers inspect the source alongside a proposal and choose a decision explicitly.
+
+## Sample atlas and knowledge graph
+
+The interactive sample has 24 fictional observations, 4 scripts and 13 sites. Atlas markers and the timeline select observations by illustrative site and overlapping dates. The knowledge graph groups records sharing a field value. Select a field and follow another sign or use Back. These two views are restricted to the sample. The isolated academic API supplies real observations in a signed-in session. No private workbench services are required.
+
+The sign illustrations are rendered glyphs from Noto Sans Egyptian Hieroglyphs, Linear B, Cuneiform and Phoenician. The SIL Open Font License and credits are in public/assets/signs/NOTICE.txt. These are illustrations, with invented catalogue descriptions, dates and associations. The atlas uses a clipped and simplified selection of [Natural Earth 1:50m land, lakes and rivers](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson) for modern geographical context. All assets are served locally.
+
+## Browser regression checks
+
+From pictoglyphui, run the following after npm ci. Set CHROMIUM_PATH to use an installed Chromium executable instead of the Playwright download.
+
+```sh
+npm test
+npm run build:collaboration
+npx playwright install chromium
+npm run test:collaboration:browser
+```
+
+Browser checks run against the built portal with the gateway content security policy and simulated academic API responses. They cover the sample, mobile navigation, sign comparison, atlas, graph, draft and review workflows, role visibility and release-pinned pagination. Separately verify the actual academic account and publication release on staging.

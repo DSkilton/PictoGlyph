@@ -23,7 +23,7 @@ export default function AuthScreen({signedIn}) {
     }
     const needsEmail=['login','register','resend','requestReset'].includes(mode);
     const needsPassword=['login','register','reset'].includes(mode);
-    return <section className="portal-panel"><h2>{modes[mode]}</h2><p>Explore and enrich ancient writing-system metadata with traceable academic evidence.</p><p className="portal-notice">Access is restricted to approved institutions. Email verification does not establish specialist expertise or automatically grant access.</p>
+    return <section className="portal-panel"><h2>{modes[mode]}</h2><p>Use your approved academic account to access published records.</p>{mode==='register'&&<p className="portal-notice">The project team checks academic access requests after email verification.</p>}
         {registrationMode==='disabled'&&<p className="portal-notice">New account registration and password recovery are not currently available.</p>}
         {invitation&&<p className="portal-notice">Invitation-only preview. Request a code from the project operator; it must be delivered to your exact approved academic mailbox. Automatic password recovery is not yet available.</p>}
         <form className="portal-form" onSubmit={submit}>
