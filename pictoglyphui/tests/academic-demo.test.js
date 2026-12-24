@@ -6,9 +6,9 @@ test('interactive demo is isolated, fictional and resets on exit', async()=>{
     const client=createDemoClient();
     const session=await client.me();
     assert.equal(session.profile.email,'demo@example.invalid');
-    assert.equal((await client.catalogue()).observations.length,3);
-    assert.equal((await client.catalogue({script:'linear-b'})).observations.length,1);
-    assert.equal((await client.catalogue({missingField:'material'})).observations.length,2);
+    assert.equal((await client.catalogue()).observations.length,24);
+    assert.equal((await client.catalogue({script:'linear-b'})).observations.length,5);
+    assert.equal((await client.catalogue({missingField:'material'})).observations.length,4);
     const row=await client.create({observationId:1,field:'material',draft:{proposedValue:'stone',confidence:'LOW',rationale:'Sample',citations:[{citation:'Fictional'}]}});
     assert.equal((await client.submit(row.id,0)).state,'SUBMITTED');
     await assert.rejects(client.submit(row.id,0));
