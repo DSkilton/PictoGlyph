@@ -1,0 +1,147 @@
+from dataclasses import dataclass
+from decimal import Decimal
+from math import isclose
+from pathlib import Path
+from statistics import fmean, stdev
+
+from .files import digest, encode, read, sha256
+
+
+SCORES = ('top_1', 'top_5', 'top_10', 'macro_top_1', 'mrr')
+COUNTS = ('queries', 'unsupported', 'top_score_tied_queries')
+BASE_MODELS = {'learned_visual', 'learned_context_layout', 'learned_joint', 'learned_late'}
+CONTROLS = {'learned_joint_layout_only', 'learned_joint_shuffled'}
+
+
+@dataclass(frozen=True)
+class Comparison:
+    seed: int
+    dataset: bytes
+    result: bytes
+    split_sha256: str
+    code_sha256: str
+    parameters: dict
+    metrics: dict
+
+
+def _split(index, config):
+    reference, validation = config['reference'], config['validation']
+    if type(reference) is not int or type(validation) is not int or min(reference, validation) < 2:
+        raise ValueError('Expected reference and validation populations')
+    if not isinstance(index, list) or len(index) != reference + validation:
+        raise ValueError('Split size differs from the run configuration')
+    partitions = {'reference': set(), 'validation': set()}
+    seen = set()
+    revisions = set()
+    members = []
+    for position, row in enumerate(index):
+        part = 'reference' if position < reference else 'validation'
+        if row['partition'] != part:
+            raise ValueError('Use only ordered reference and validation rows')
+        key = row['observation_id']
+        if not isinstance(key, str) or not key.strip() or key in seen:
+            raise ValueError('Repeated or invalid observation')
+        seen.add(key)
+        relevance = row['relevance']
+        if relevance['observation_id'] != key or not all(isinstance(relevance[k], str) and relevance[k].strip()
+                                                        for k in ('parallel_group', 'reviewer', 'evidence')):
+            raise ValueError('Missing or mismatched review evidence')
+        partitions[part].add(relevance['parallel_group'])
+        revision = digest(row['revision_sha256'])
+        if revision in revisions:
+            raise ValueError('Repeated observation revision')
+        revisions.add(revision)
+        members.append([part, key, revision])
+    if len(partitions['reference'] & partitions['validation']) < 2:
+        raise ValueError('Need at least two shared relevance groups')
+    unsupported = sum(row['relevance']['parallel_group'] not in partitions['reference'] for row in index[reference:])
+    return sha256(encode(members)), unsupported
+
+
+def _validate_scores(metrics, validation, unsupported):
+    if set(metrics) != set(SCORES + COUNTS):
+        raise ValueError('Unexpected comparison metrics')
+    if any(type(metrics[k]) is not int or not 0 <= metrics[k] <= validation for k in COUNTS):
+        raise ValueError('Invalid validation counts')
+    if metrics['queries'] != validation or metrics['unsupported'] != unsupported:
+        raise ValueError('Query counts do not match validation membership')
+    for key in SCORES:
+        value = metrics[key]
+        if type(value) not in (int, float) or not 0 <= value <= 1 or Decimal(str(value)).as_tuple().exponent < -20:
+            raise ValueError('Invalid or unrepresentable validation score')
+    if not metrics['top_1'] <= metrics['top_5'] <= metrics['top_10'] <= (validation - unsupported) / validation:
+        raise ValueError('Inconsistent top-k scores')
+    if metrics['mrr'] + 1e-12 < metrics['top_1'] or metrics['mrr'] > (validation - unsupported) / validation + 1e-12:
+        raise ValueError('Inconsistent reciprocal rank')
+
+
+def _scores(directory, summary, expected, seeds, seed, validation, unsupported):
+    if set(summary['aggregate']) != expected:
+        raise ValueError('Unexpected aggregate model set')
+    for current, recorded in zip(seeds, summary['per_seed'], strict=True):
+        values, fingerprint = read(directory / f'seed-{current}' / 'comparison.json')
+        if not isinstance(values, dict) or set(values) != expected or encode(values) != encode(recorded):
+            raise ValueError('Comparison differs from the configured seed or summary')
+        for scores in values.values():
+            _validate_scores(scores, validation, unsupported)
+        if current == seed:
+            selected = values, fingerprint
+    for name in expected:
+        for metric in SCORES:
+            samples = [entry[name][metric] for entry in summary['per_seed']]
+            aggregate = summary['aggregate'][name][metric]
+            for field, value in [('mean', fmean(samples)), ('std', stdev(samples) if len(samples) > 1 else 0)]:
+                if type(aggregate[field]) not in (int, float) or not isclose(aggregate[field], value, rel_tol=0, abs_tol=1e-12):
+                    raise ValueError('Summary aggregate disagrees with seed comparisons')
+    return selected
+
+
+def _load(directory, seed):
+    if (directory / 'evaluation_manifest.json').exists():
+        raise ValueError('Held-out results cannot be used for selection')
+    config, config_sha = read(directory / 'configuration.json', 32 << 20)
+    summary, _ = read(directory / 'summary.json')
+    args = config['arguments']
+    profile = config['profile']
+    if summary['partition'] != 'validation' or profile.get('test_only') or profile.get('test_vectors_excluded', True) is not True:
+        raise ValueError('Expected development validation evidence')
+    if args['baseline_only'] is not False or args.get('modality_fusion', False) is not False:
+        raise ValueError('Expected a standard observation-learning development run')
+    if any(type(args[k]) is not bool for k in ('attention', 'ablation')):
+        raise ValueError('Unknown optional model settings')
+    seeds = args['seeds']
+    if not isinstance(seeds, list) or any(type(s) is not int or not 0 <= s < 2**32 for s in seeds):
+        raise ValueError('Invalid training seeds')
+    if type(seed) is not int or seed not in seeds or len(set(seeds)) != len(seeds):
+        raise ValueError('Seed must occur once in this run')
+    if not isinstance(summary['per_seed'], list) or len(seeds) != len(summary['per_seed']):
+        raise ValueError('Incomplete per-seed summary')
+    index, _ = read(directory / 'vector_index.json', 128 << 20)
+    split, unsupported = _split(index, config)
+    expected = set(BASE_MODELS)
+    if args['attention']:
+        expected.add('learned_joint_attention')
+    if args['ablation']:
+        expected.update(CONTROLS)
+    metrics, comparison_sha = _scores(directory, summary, expected, seeds, seed, config['validation'], unsupported)
+    implementation = digest(config['implementation_sha256']['pg_observation_learning.py'])
+    dataset = encode({
+        'schemaVersion': 1, 'kind': 'observation-development', 'reference': config['reference'],
+        'validation': config['validation'], 'splitSha256': split, 'relevanceSha256': digest(config['relevance_sha256']),
+        'observationsSha256': digest(profile['observations_sha256']), 'vectorsSha256': digest(profile['vectors_sha256']),
+        'cropEvidenceSha256': digest(profile['evidence_sha256'])
+    })
+    result = encode({
+        'schemaVersion': 1, 'kind': 'observation-comparison', 'seed': seed, 'datasetSha256': sha256(dataset),
+        'configurationSha256': config_sha, 'comparisonSha256': comparison_sha, 'metrics': metrics
+    })
+    candidates = {name: metrics[name] for name in sorted(expected - CONTROLS)}
+    parameters = {name: sha256(encode({'model': name, 'seed': seed, 'configurationSha256': config_sha})) for name in candidates}
+    return Comparison(seed, dataset, result, split, implementation, parameters, candidates)
+
+
+def load_comparison(directory: Path, seed: int) -> Comparison:
+    try:
+        return _load(directory, seed)
+    except (AttributeError, KeyError, TypeError, IndexError, OSError, OverflowError, RecursionError):
+        raise ValueError('Missing or malformed observation-learning evidence') from None
