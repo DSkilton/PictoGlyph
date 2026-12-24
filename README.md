@@ -51,6 +51,12 @@ Dataset preparation is separate from ML execution. Releasing a dataset to ML req
 
 Further automation, including LLM-assisted source integration, is being explored; it should not be confused with completed capabilities on `main`.
 
+## Optional experiment provenance
+
+The [ProvenanceGraph adapter](pictoglyphml/provenance/README.md) records which observation-learning model was chosen, why other candidates lost and whether a reviewer changed the choice. It reads completed development results and writes local evidence files. No extra training dependencies or running services are required.
+
+Try a synthetic comparison with `python -m pictoglyphml.provenance demo demo-provenance` from the repository root.
+
 ## Tech Stack
 **Backend (API)**
 - Java 21

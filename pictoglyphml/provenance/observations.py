@@ -1,8 +1,10 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from math import isclose
 from pathlib import Path
 from statistics import fmean, stdev
+from types import MappingProxyType
 
 from .files import digest, encode, read, sha256
 
@@ -20,8 +22,8 @@ class Comparison:
     result: bytes
     split_sha256: str
     code_sha256: str
-    parameters: dict
-    metrics: dict
+    parameters: Mapping[str, str]
+    metrics: Mapping[str, Mapping[str, float | int]]
 
 
 def _split(index, config):
@@ -69,9 +71,15 @@ def _validate_scores(metrics, validation, unsupported):
         value = metrics[key]
         if type(value) not in (int, float) or not 0 <= value <= 1 or Decimal(str(value)).as_tuple().exponent < -20:
             raise ValueError('Invalid or unrepresentable validation score')
-    if not metrics['top_1'] <= metrics['top_5'] <= metrics['top_10'] <= (validation - unsupported) / validation:
+    one, five, ten = (metrics[key] for key in ('top_1', 'top_5', 'top_10'))
+    supported = (validation - unsupported) / validation
+    if not one <= five <= ten <= supported:
         raise ValueError('Inconsistent top-k scores')
-    if metrics['mrr'] + 1e-12 < metrics['top_1'] or metrics['mrr'] > (validation - unsupported) / validation + 1e-12:
+    if any(abs(score * validation - round(score * validation)) > 1e-8 for score in (one, five, ten)):
+        raise ValueError('Top-k fractions disagree with validation size')
+    lower = one + (five - one) / 5 + (ten - five) / 10
+    upper = one + (five - one) / 2 + (ten - five) / 6 + (supported - ten) / 11
+    if not lower - 1e-12 <= metrics['mrr'] <= upper + 1e-12:
         raise ValueError('Inconsistent reciprocal rank')
 
 
@@ -103,8 +111,10 @@ def _load(directory, seed):
     summary, _ = read(directory / 'summary.json')
     args = config['arguments']
     profile = config['profile']
-    if summary['partition'] != 'validation' or profile.get('test_only') or profile.get('test_vectors_excluded', True) is not True:
+    if summary['partition'] != 'validation' or profile.get('test_only') or profile.get('test_vectors_excluded') is not True:
         raise ValueError('Expected development validation evidence')
+    if config.get('historical_metadata_available') is not True:
+        raise ValueError('Missing historical metadata eligibility check')
     if args['baseline_only'] is not False or args.get('modality_fusion', False) is not False:
         raise ValueError('Expected a standard observation-learning development run')
     if any(type(args[k]) is not bool for k in ('attention', 'ablation')):
@@ -116,7 +126,7 @@ def _load(directory, seed):
         raise ValueError('Seed must occur once in this run')
     if not isinstance(summary['per_seed'], list) or len(seeds) != len(summary['per_seed']):
         raise ValueError('Incomplete per-seed summary')
-    index, _ = read(directory / 'vector_index.json', 128 << 20)
+    index, index_sha = read(directory / 'vector_index.json', 128 << 20)
     split, unsupported = _split(index, config)
     expected = set(BASE_MODELS)
     if args['attention']:
@@ -129,15 +139,15 @@ def _load(directory, seed):
         'schemaVersion': 1, 'kind': 'observation-development', 'reference': config['reference'],
         'validation': config['validation'], 'splitSha256': split, 'relevanceSha256': digest(config['relevance_sha256']),
         'observationsSha256': digest(profile['observations_sha256']), 'vectorsSha256': digest(profile['vectors_sha256']),
-        'cropEvidenceSha256': digest(profile['evidence_sha256'])
+        'cropEvidenceSha256': digest(profile['evidence_sha256']), 'reviewedIndexSha256': index_sha
     })
     result = encode({
         'schemaVersion': 1, 'kind': 'observation-comparison', 'seed': seed, 'datasetSha256': sha256(dataset),
         'configurationSha256': config_sha, 'comparisonSha256': comparison_sha, 'metrics': metrics
     })
-    candidates = {name: metrics[name] for name in sorted(expected - CONTROLS)}
+    candidates = {name: MappingProxyType(metrics[name]) for name in sorted(expected - CONTROLS)}
     parameters = {name: sha256(encode({'model': name, 'seed': seed, 'configurationSha256': config_sha})) for name in candidates}
-    return Comparison(seed, dataset, result, split, implementation, parameters, candidates)
+    return Comparison(seed, dataset, result, split, implementation, MappingProxyType(parameters), MappingProxyType(candidates))
 
 
 def load_comparison(directory: Path, seed: int) -> Comparison:

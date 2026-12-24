@@ -40,6 +40,19 @@ class ObservationEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Held-out'):
             load_comparison(self.run, 17)
 
+    def test_missing_development_assurance_is_rejected(self):
+        self.update('configuration.json', lambda data: data['profile'].pop('test_vectors_excluded'))
+        with self.assertRaises(ValueError):
+            load_comparison(self.run, 17)
+
+    def test_review_evidence_is_bound_even_when_scores_are_unchanged(self):
+        before = load_comparison(self.run, 17)
+        self.update('vector_index.json', lambda rows: rows[0]['relevance'].update(evidence='Changed review'))
+        after = load_comparison(self.run, 17)
+        self.assertNotEqual(before.dataset, after.dataset)
+        self.assertNotEqual(before.result, after.result)
+        self.assertNotIn(b'Changed review', after.dataset + after.result)
+
     def test_refuses_mixed_membership_duplicate_and_unreviewed_rows(self):
         path = self.run / 'vector_index.json'
         original = path.read_bytes()
