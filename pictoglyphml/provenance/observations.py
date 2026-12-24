@@ -6,6 +6,7 @@ from pathlib import Path
 from statistics import fmean, stdev
 from types import MappingProxyType
 
+from .capture import verify_capture
 from .files import digest, encode, linked, read, sha256
 
 
@@ -24,6 +25,7 @@ class Comparison:
     code_sha256: str
     parameters: Mapping[str, str]
     metrics: Mapping[str, Mapping[str, float | int]]
+    capture: Mapping | None = None
 
 
 def _split(index, config):
@@ -107,11 +109,32 @@ def _scores(directory, summary, expected, seeds, seed, validation, unsupported):
     return selected
 
 
+def _captured(directory, config, seed, split, summary):
+    folder = directory / 'provenance'
+    if 'provenance_schema' not in config and not folder.exists() and not linked(folder):
+        return None
+    start, finish = verify_capture(directory)
+    seeds = config['arguments']['seeds']
+    if (start['experiment'] != 'observation_learning' or finish['status'] != 'COMPLETED'
+            or start['seeds'] != seeds or start['inputs']['reviewed_index'] != split
+            or start['implementation']['runner'] != config['implementation_sha256']['pg_observation_learning.py']
+            or not {'configuration.json', 'vector_index.json'} <= start['bound_files'].keys()
+            or finish['artifacts'].get('summary.json') != summary):
+        raise ValueError('Comparison is not bound to a completed observation run')
+    times = finish['results']['seed_wall_time_ms']
+    if len(times) != len(seeds) or any(type(n) is not int or n < 0 for n in times):
+        raise ValueError('Invalid per-seed timing evidence')
+    return MappingProxyType(dict(runId=f"{start['run_id']}-s{seed}", environmentSha256=start['environment_sha256'],
+                                 wallTimeMillis=times[seeds.index(seed)], criteriaDefinedAt=start['started_at'],
+                                 criteria=start['selection'].get('criteria'), finishedAt=finish['finished_at'],
+                                 startSha256=finish['start_sha256'], outcomeSha256=finish['content_sha256']))
+
+
 def _load(directory, seed):
     if (directory / 'evaluation_manifest.json').exists():
         raise ValueError('Held-out results cannot be used for selection')
     config, config_sha = read(directory / 'configuration.json', 32 << 20)
-    summary, _ = read(directory / 'summary.json')
+    summary, summary_sha = read(directory / 'summary.json')
     args = config['arguments']
     profile = config['profile']
     if summary['partition'] != 'validation' or profile.get('test_only') or profile.get('test_vectors_excluded') is not True:
@@ -131,6 +154,7 @@ def _load(directory, seed):
         raise ValueError('Incomplete per-seed summary')
     index, index_sha = read(directory / 'vector_index.json', 128 << 20)
     split, unsupported = _split(index, config)
+    capture = _captured(directory, config, seed, index_sha, summary_sha)
     expected = set(BASE_MODELS)
     if args['attention']:
         expected.add('learned_joint_attention')
@@ -144,13 +168,16 @@ def _load(directory, seed):
         'observationsSha256': digest(profile['observations_sha256']), 'vectorsSha256': digest(profile['vectors_sha256']),
         'cropEvidenceSha256': digest(profile['evidence_sha256']), 'reviewedIndexSha256': index_sha
     })
-    result = encode({
+    result_fields = {
         'schemaVersion': 1, 'kind': 'observation-comparison', 'seed': seed, 'datasetSha256': sha256(dataset),
         'configurationSha256': config_sha, 'comparisonSha256': comparison_sha, 'metrics': metrics
-    })
+    }
+    if capture is not None:
+        result_fields.update(startSha256=capture['startSha256'], outcomeSha256=capture['outcomeSha256'])
+    result = encode(result_fields)
     candidates = {name: MappingProxyType(metrics[name]) for name in sorted(expected - CONTROLS)}
     parameters = {name: sha256(encode({'model': name, 'seed': seed, 'configurationSha256': config_sha})) for name in candidates}
-    return Comparison(seed, dataset, result, split, implementation, MappingProxyType(parameters), MappingProxyType(candidates))
+    return Comparison(seed, dataset, result, split, implementation, MappingProxyType(parameters), MappingProxyType(candidates), capture)
 
 
 def load_comparison(directory: Path, seed: int) -> Comparison:

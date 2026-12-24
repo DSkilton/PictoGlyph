@@ -1,11 +1,13 @@
-"""Check historical evidence or record one development decision offline."""
+"""Capture and verify local development runs or export a documented model decision."""
 
 import argparse
 from pathlib import Path
 
+from .capture import verify_capture
 from .decision import build_decision
 from .example import create_run
 from .files import encode, read, sha256, write_bundle
+from .launch import add_launch, run_command
 from .observations import load_comparison
 
 
@@ -25,7 +27,10 @@ def example_policy(run):
 
 
 def prepare(run, directory):
-    write_bundle(directory, {'dataset.json': run.dataset, 'result.json': run.result})
+    files = {'dataset.json': run.dataset, 'result.json': run.result}
+    if run.capture is not None:
+        files['run.json'] = encode({'seed': run.seed, **run.capture})
+    write_bundle(directory, files)
 
 
 def export(run, policy, directory):
@@ -49,6 +54,10 @@ def demo(directory):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
+    add_launch(commands)
+    verify = commands.add_parser('verify', help='Check run evidence and the files it describes')
+    verify.add_argument('directory', type=Path, help='Run or external capture directory')
+    verify.add_argument('--output', type=Path, help='Original result directory for an external capture')
     commands.add_parser('demo', help='Generate a synthetic comparison and decision').add_argument('output', type=Path)
     audit = commands.add_parser('audit', help='Check saved evidence without making decisions')
     audit.add_argument('roots', nargs='+', type=Path, help='Experiment archives or individual run directories')
@@ -64,7 +73,23 @@ def main(argv=None):
             sub.add_argument('--policy', type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        if args.command == 'audit':
+        if args.command == 'run':
+            raise SystemExit(run_command(args))
+        elif args.command == 'verify':
+            start, finish = verify_capture(args.directory, args.output)
+            warnings = []
+            if finish['results'].get('ineffective_shuffle'):
+                warnings.append('At least one shuffle left its inputs unchanged')
+            if finish['results'].get('single_metadata_signature'):
+                warnings.append('At most one distinct reference metadata signature')
+            info = dict(experiment=start['experiment'], run_id=start['run_id'], status=finish['status'],
+                        seeds=start['seeds'], selection=start['selection']['kind'], warnings=warnings,
+                        wall_time_ms=finish['wall_time_ms'], start_sha256=finish['start_sha256'],
+                        content_sha256=finish['content_sha256'])
+            print(encode(info).decode('utf-8').rstrip())
+            if finish['status'] != 'COMPLETED':
+                raise SystemExit(1)
+        elif args.command == 'audit':
             from .historical import audit_history
             report = audit_history(args.roots, args.specialist, args.output)
             print(encode(report['totals'] if args.output else report).decode('utf-8').rstrip())

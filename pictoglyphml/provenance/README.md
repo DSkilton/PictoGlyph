@@ -1,6 +1,42 @@
-# Recording PictoGlyph model selection
+# Capturing PictoGlyph experiments
 
-This optional Python 3.11+ command reads completed observation-learning development reports. It writes local files that an experiment store such as ProvenanceGraph can validate. Training, final evaluation, the web application and the database run independently of this command.
+The supported development runners record their own evidence from Python 3.11 onwards. No service, database or network connection is needed for capture. A separate command prepares model decisions for ProvenanceGraph.
+
+## What gets recorded
+
+Each new run writes a private `provenance/start.json` after input preparation and before training or scoring. It records a run ID, UTC time, dataset and code fingerprints, settings, seeds, environment and the selection rule. `provenance/finish.json` links to that plan and records the outcome, elapsed time, measurements and file digests. Capture never changes the training rule.
+
+| Entry point | Behaviour |
+| --- | --- |
+| `pg_observation_learning` | Captures deterministic baselines, learned comparisons and per-seed time. Records best validation MRR or the final epoch according to the actual checkpoint rule. |
+| `run_modality_fusion` | Captures each fixed-budget comparison, including the combined pilot's subdirectories. Flags limited metadata diversity and ineffective shuffles. |
+| `pg_context_ablation` | Records the best MRR checkpoint used for evaluation, even when training runs for the full budget. Reports changes in reference and validation shuffles. |
+| `mmm_context_ranking`, `mmm_context_sensitivity`, `mmm_moe` | Distinguishes a fixed setting and expert comparison from a validation grid search. Records the grid, tie rule and selected weight for the search. |
+
+Verify the files for a run from the repository root with
+
+```bash
+python -B -m pictoglyphml.provenance verify runs/observations
+```
+
+Verification exits successfully only for a completed capture with matching recorded files. Review any warnings even when the hashes match. The historical audit also checks receipts when present. A Python exception or interruption leaves a failure or interruption record without the exception text. A process killed before the final write leaves an incomplete run. Errors before capture starts may leave no receipt. Use a fresh output for a new run.
+
+Keep the complete output directory private. Raw data, reviewer names, command lines and credentials do not belong in receipts. The underlying experiment files may contain sensitive fields. A local hash detects changes against the saved reference. It cannot establish a trusted timestamp or prove authenticity if someone rewrites the entire directory. Preserve a separate copy of the start digest when independent evidence matters.
+
+## Running from another checkout
+
+Use the absolute path of `capture_experiment.py` on this branch from the experiment's normal working directory. This preserves the child's imports. The launcher waits for a foreground command and records a separate attempt. The child must write a development `summary.json`. This example runs entirely on synthetic ranks included in the fixture code.
+
+```bash
+python -B capture_experiment.py run --capture example-attempt --output example-results \
+  --input ranks=pictoglyphml/provenance/example.py --code pictoglyphml/provenance/example.py --seed 17 \
+  -- python -B -m pictoglyphml.provenance.example example-results
+python -B capture_experiment.py verify example-attempt --output example-results
+```
+
+For another experiment, replace the fixture with the real entry point, repeat `--input role=file` for each manifest or input, and supply `--config file`, `--seed N` and `--criteria file` where applicable. Both parent directories must exist. Give the child its normal arguments after `--`, including its output location. The launcher fingerprints the declared inputs, code, configuration and command. It records the launcher's environment and the hashes of the child's summary and available run, progress and status reports. It cannot determine undeclared inputs or prove that a child applied a policy. Pass an actual foreground process, since a background submission alone has no finished output.
+
+Use a fresh `--capture` for each attempt. When resuming an existing output, pass `--resume` before the separator as well as any resume option needed by the child. A paused run can exit zero and still be recorded as `PAUSED`. Archive the old progress report before resuming if you need to recheck the previous attempt. An unchanged prior summary cannot establish a new completion.
 
 ## Try it with synthetic scores
 
@@ -23,8 +59,8 @@ The generated folder contains a sample run, a policy, two revision manifests and
 
 ## Recording a real comparison
 
-1. Decide the model eligibility rules, thresholds and seed protocol before inspecting scores. Keep an independently dated copy. Use an approved source and a reviewed development split.
-2. Run the usual [observation learning experiment](../experiments/pg_observation_learning.py). Use its development output directory containing `configuration.json`, `vector_index.json`, `summary.json` and every configured `seed-N/comparison.json`.
+1. Decide the model eligibility rules, thresholds and seed protocol before inspecting scores. Keep an independently dated copy. Use an approved source and a reviewed development split. Save the ordered criteria as a JSON array. A sample rule is `[{"metric":"mrr","direction":"MAXIMISE","threshold":0.5}]`.
+2. Add `--provenance-criteria criteria.json` to the usual [observation learning experiment](../experiments/pg_observation_learning.py). Without it, a new comparison remains exploratory and cannot produce a selection decision. This option declares an eligibility rule for a later decision. It does not select a winner, replace checkpoint selection or run the final evaluation.
 3. Prepare the two manifests for a specific seed. For example, with a local development run in `runs/observations` use
 
 ```bash
@@ -32,7 +68,7 @@ python -m pictoglyphml.provenance prepare runs/observations revisions-17 --seed 
 ```
 
 4. Register the exact bytes of `revisions-17/dataset.json` and `revisions-17/result.json` as dataset and output revisions in the evidence store. Bind the dataset to its documented source. Keep the returned artifact IDs, version IDs and SHA-256 hashes. Reformatting either file changes its identity. The underlying dataset, model weights and full experiment configuration stay in their controlled locations.
-5. Use the demo policy as a field guide. Create a private `policy-17.json` with the actual identifiers, digests, policy and times listed below. Do not copy the demo values into historical evidence. Export to a fresh directory with
+5. For a captured comparison, `revisions-17/run.json` supplies the measured `runId`, `seed`, `wallTimeMillis`, `environmentSha256`, `criteriaDefinedAt` and `criteria`. Use these fields unchanged in a private decision policy. The recorded criteria time is the time of capture. Set `occurredAt` to the actual decision time, at or after `finishedAt`. The revision manifest binds the start and outcome digests. Keep `finishedAt` and those two digests outside the policy. Supply the real source, licence, IDs and registration details using the schema below. Export to a fresh directory with
 
 ```bash
 python -m pictoglyphml.provenance export runs/observations evidence-17 --policy policy-17.json
@@ -97,4 +133,4 @@ The audit cannot establish independent preregistration, usage rights, registered
 python -m unittest discover -s pictoglyphml/experiments/tests -p "test_provenance_*.py"
 ```
 
-The tests use only the Python standard library. The demo digest test checks the same bytes consumed by the Java interoperability test.
+These tests use the Python standard library. The demo digest test checks the same bytes consumed by the Java interoperability test. Run `python -B -m unittest discover -s pictoglyphml/experiments/tests -p "test_mmm_capture.py"` for the additional NumPy integration tests with simulated expert training.

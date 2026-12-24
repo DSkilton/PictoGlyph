@@ -1,8 +1,10 @@
 """Test real, shuffled and missing context against an identical image-only encoder."""
 import copy
+import hashlib
 import numpy as np
 import torch
 from torch.nn import functional as F
+from pictoglyphml.provenance import development
 from . import pg_research_common as c
 
 
@@ -55,7 +57,13 @@ def main():
     data=c.initialise(args)
     if not data.m[:data.n].any() or not data.m[data.n:].any(): raise ValueError('Need metadata in reference and validation')
     c.write_json(args.output/'protocol.json',{'shuffle':'Permute whole known metadata vectors separately within each script and partition; preserve missing rows and category frequencies. Not a permutation significance test.','missing_context':'Remove metadata only from validation queries, retaining the reference prototypes.','primary':'Same dense architecture and balanced sampling; real versus image-only versus shuffled metadata.'})
-    results=[{arm:train(data,args,seed,arm) for arm in ('image_only','real_context','shuffled_context')} for seed in args.seeds]; c.summarise(args.output,results)
+    vectors = hashlib.sha256()
+    for tensor in (data.x, data.m, data.y):
+        array = tensor.detach().cpu().numpy()
+        vectors.update(f'{array.dtype}:{array.shape}:'.encode())
+        vectors.update(np.ascontiguousarray(array))
+    with development.context_ablation(args.output, vectors.hexdigest()):
+        results=[{arm:train(data,args,seed,arm) for arm in ('image_only','real_context','shuffled_context')} for seed in args.seeds]; c.summarise(args.output,results)
 
 
 if __name__=='__main__': main()

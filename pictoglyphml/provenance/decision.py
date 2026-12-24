@@ -88,6 +88,13 @@ def build_decision(run: Comparison, policy: dict) -> dict:
     if source['versionId'] == output['versionId']:
         raise ValueError('Input and output must be distinct revisions')
     criteria = _criteria(policy['criteria'])
+    if run.capture is not None:
+        if not run.capture['criteria'] or criteria != run.capture['criteria']:
+            raise ValueError('Use the criteria declared before this run. Exploratory runs cannot create decisions')
+        if any(policy[k] != run.capture[k] for k in ('runId', 'environmentSha256', 'wallTimeMillis', 'criteriaDefinedAt')):
+            raise ValueError('Policy differs from captured run identity, timing or environment')
+        if _timestamp(policy['occurredAt']) < _timestamp(run.capture['finishedAt']):
+            raise ValueError('Decision predates the captured outcome')
     cutoff = _rank({c['metric']: c['threshold'] for c in criteria}, criteria)
     ranks = {name: _rank(values, criteria) for name, values in run.metrics.items()}
     eligible = {name for name, rank in ranks.items() if all(x <= limit for x, limit in zip(rank, cutoff, strict=True))}

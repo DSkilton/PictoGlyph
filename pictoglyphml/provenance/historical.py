@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from os.path import abspath
 from pathlib import Path
 
+from .capture import verify_capture
 from .files import encode, linked, read, sha256, write_bundle
 from .fusion_audit import audit_fusion
 from .historical_metrics import audit_legacy
@@ -84,6 +85,17 @@ def _inspect(path):
             raise ValueError
         kind, check = _checker(path.parent, summary)
         record.update(kind=kind, status='protected' if kind == 'protected' else 'unassessed')
+        folder = path.parent / 'provenance'
+        if kind != 'protected' and (folder.exists() or linked(folder)):
+            if not (folder / 'finish.json').is_file():
+                record.update(status='incomplete', issues=['Missing final capture.'])
+                return record
+            start, finish = verify_capture(path.parent)
+            record['capture'] = {'start_sha256': finish['start_sha256'], 'outcome_sha256': finish['content_sha256'],
+                                 'status': finish['status'], 'selection': start['selection']['kind']}
+            if finish['status'] != 'COMPLETED' or finish['artifacts'].get('summary.json') != record['summary_sha256']:
+                record.update(status='incomplete', issues=['No completed capture for this summary.'])
+                return record
         if check:
             record.update(check(path.parent, summary))
             if summary.get('status') == 'PROVISIONAL_DEVELOPMENT_ONLY':
