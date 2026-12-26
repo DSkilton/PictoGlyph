@@ -1,0 +1,64 @@
+{
+  "witness": "Canopus Decree, Tanis recension. Hieroglyphic opening only, no Demotic or continuous text.",
+  "scope": "Exploratory transcriptions from two editions of the same witness. Specialist review pending. The partial Alexander variant was excluded because the editions disagree on the sign sequence.",
+  "sources": {
+    "Budge": {
+      "edition": "E. A. Wallis Budge, The Decrees of Memphis and Canopus, vol. III, The Decree of Canopus (1904), pp. 36–37 and 39–40, PDF pages 41–42 and 44–45, one-based. Rows count only hieroglyphic text lines from the top of each printed page.",
+      "url": "https://opusmagnum.org/wp-content/uploads/2018/05/The-decrees-of-Memphis-and-Canopus-3.pdf",
+      "sha256": "2bb19352f4cb79c7ac19ad55d6aab4d426a2d254cd64b751958512e3598d86fa"
+    },
+    "Sethe": {
+      "edition": "Kurt Sethe, Hieroglyphische Urkunden der griechisch-römischen Zeit, Urk. II, Heft 2 (1904), no. 30, pp. 124–127, PDF pages 136–139, one-based. Greek phrase numbers in parentheses. T (Tanis) main text, variants in footnotes not used.",
+      "url": "https://archive.org/download/urkundendesaegyp01stei/urkundendesaegyp01stei.pdf",
+      "sha256": "8ee286c6ca80817c3fe8a5c33cb7780b1f364e37c7d37e6c43d3e6dc9b795dc1"
+    }
+  },
+  "normalisation": "Manual sign identification, following Budge’s printed order left to right, stacked signs top to bottom per subgroup. Cartouche frames, typography, layout and line numbers omitted. Double reed represented as two M017 signs. Typeset forms mapped to standard Unicode Gardiner names, not facsimiles. Dates, names, notes and sign positions are for scoring and audit only. Snippets are separate units, never concatenate across gaps. Count repeated name cores once per distinct sequence.",
+  "samples": [
+    {
+      "id": "king",
+      "identification": "King of the South and North",
+      "Budge": "36 row 2, left",
+      "Sethe": "II 125,15 (1), preceding first cartouche",
+      "codes": "M023 X001 L002 X001",
+      "signs": "𓇓𓏏𓆤𓏏",
+      "note": "Royal title. Each small loaf follows its own plant/bee sign."
+    },
+    {
+      "id": "ptolemy",
+      "identification": "Ptolemy",
+      "Budge": "36 row 2 right and row 3 first cartouche, repeated on 39 rows 5 and 6",
+      "Sethe": "II 125,15 (1) and II 126,1 (2), repeated II 127,10–11 (24–25)",
+      "codes": "Q003 X001 V004 E023 AA015 M017 M017 S029",
+      "signs": "𓊪𓏏𓍯𓃭𓐝𓇋𓇋𓋴",
+      "note": "The reigning king’s name only, stopping before the ankh and following epithets. The father’s adjacent cartouche contains the same eight signs without epithets. Name alone cannot distinguish those two people."
+    },
+    {
+      "id": "arsinoe",
+      "identification": "Arsinoë",
+      "Budge": "36 row 3 final cartouche, repeated 37 row 4 and 39 row 6",
+      "Sethe": "II 126,1 (2) and II 126,5 (7), II 127,11 (25)",
+      "codes": "M017 E023 O034 D004 N035 G001 X001 H008",
+      "signs": "𓇋𓃭𓊃𓁹𓈖𓄿𓏏𓆇",
+      "note": "The printed door bolt beneath the lion is normalised as O034. Loaf and egg included. The final epithet outside the second occurrence is omitted."
+    },
+    {
+      "id": "apollonides",
+      "identification": "Apollonides",
+      "Budge": "36 row 6 right",
+      "Sethe": "II 126,3 (5), first name",
+      "codes": "G001 Q003 V004 E023 G001 N035 M017 M017 D046 O034 A001",
+      "signs": "𓄿𓊪𓍯𓃭𓄿𓈖𓇋𓇋𓂧𓊃𓀀",
+      "note": "Plain personal name, with seated man determinative retained. The engraved line boundary (2) between the reeds and hand is omitted. Sethe’s variant footnote at the hand/bolt cluster is excluded."
+    },
+    {
+      "id": "berenice",
+      "identification": "Berenice",
+      "Budge": "40 row 1 right cartouche",
+      "Sethe": "II 127,12 (26), cartouche",
+      "codes": "R007 D021 S003 M017 M017 W011 G001 X001 H008",
+      "signs": "𓊸𓂋𓋔𓇋𓇋𓎼𓄿𓏏𓆇",
+      "note": "The incense pot, red crown and jar stand are normalised as R007, S003 and W011. Queen title precedes and is excluded. The cartouche ends after the loaf and egg."
+    }
+  ]
+}
