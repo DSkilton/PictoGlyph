@@ -6,7 +6,8 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 from PIL import Image
-from pictoglyphml.experiments import sigla_sign_catalogue as sigla, paleo_hebrew_adapter as paleo, egyptian_segmentation_adapter as egypt, downloaded_archive_intake as intake, multiscript_catalogue as multi, multiscript_sign_coverage as coverage, egyptian_polygon_review as review
+from pictoglyphml.experiments import sigla_sign_catalogue as sigla, paleo_hebrew_adapter as paleo, egyptian_segmentation_adapter as egypt, multiscript_catalogue as multi, multiscript_sign_coverage as coverage, egyptian_polygon_review as review
+from pictoglyphml.datasets.acquisition import downloaded_archive_intake as intake
 from pictoglyphml.experiments.inventory_common import digest
 
 

@@ -8,8 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
-from pictoglyphml.experiments import experiment_visualisation as visual
-from pictoglyphml.experiments import training_visualisation as training
+from pictoglyphml.reporting import experiment_visualisation as visual
+from pictoglyphml.reporting import training_visualisation as training
 from pictoglyphml.experiments import model_explanation as explanation
 from pictoglyphml.experiments import experiment_queue as queue
 from pictoglyphml.experiments import experiment_worker as worker

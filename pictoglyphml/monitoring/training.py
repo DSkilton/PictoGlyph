@@ -53,7 +53,9 @@ class TrainingCallbacks:
                     self.model.train(previous)
 
     def check_loss(self, loss):
-        if not math.isfinite(float(loss)):
+        import torch
+        value = loss.detach() if torch.is_tensor(loss) else loss
+        if not math.isfinite(float(value)):
             self.run.event('non_finite_loss')
             raise FloatingPointError('Non-finite loss: training terminated')
 

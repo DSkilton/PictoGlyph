@@ -1,0 +1,1 @@
+"""PictoGlyph preprocessing components."""

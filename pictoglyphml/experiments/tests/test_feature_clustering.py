@@ -1,7 +1,7 @@
 """Check reproducible clusters and invalid candidate counts."""
 import unittest
 import numpy as np
-from pictoglyphml.experiments.feature_clustering import compare
+from pictoglyphml.analysis.feature_clustering import compare
 
 
 class ClusteringTests(unittest.TestCase):

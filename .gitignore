@@ -236,6 +236,8 @@ http-client.private.env.json
 data/
 /datasets/
 models/
+!/pictoglyphml/models/
+!/pictoglyphml/models/*.py
 checkpoints/
 *.db
 *.sqlite
@@ -254,3 +256,7 @@ build/
 logs/
 
 /research/
+
+/main.ipynb
+/submission/
+/submission-merged/

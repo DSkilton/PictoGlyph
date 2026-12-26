@@ -21,6 +21,10 @@ public class ObservationController {
     private final ObservationService service;
     private final boolean enabled;
     private final String token;
+    @Value("${pictoglyph.observations.local-read-enabled:false}")
+    private boolean localReadEnabled;
+    @Value("${server.address:}")
+    private String serverAddress;
 
     public ObservationController(ObservationService service, @Value("${pictoglyph.observations.enabled:false}") boolean enabled,
             @Value("${pictoglyph.research-import.token:}") String token) {
@@ -46,37 +50,37 @@ public class ObservationController {
 
     @GetMapping("/{id}")
     public InscriptionObservation current(@RequestHeader(value = TOKEN, required = false) String supplied, @PathVariable long id) {
-        access(supplied);
+        readAccess(supplied);
         return service.current(id);
     }
 
     @GetMapping("/{id}/revisions")
     public List<InscriptionObservation> history(@RequestHeader(value = TOKEN, required = false) String supplied, @PathVariable long id) {
-        access(supplied);
+        readAccess(supplied);
         return service.history(id);
     }
 
     @GetMapping
     public List<InscriptionObservation> list(@RequestHeader(value = TOKEN, required = false) String supplied, @RequestParam(defaultValue = "0") long afterId, @RequestParam(defaultValue = "50") int limit) {
-        access(supplied);
+        readAccess(supplied);
         return service.list(afterId, limit);
     }
 
     @GetMapping("/scripts")
     public List<ObservationRepository.Script> scripts(@RequestHeader(value = TOKEN, required = false) String supplied) {
-        access(supplied);
+        readAccess(supplied);
         return service.scripts();
     }
 
     @GetMapping("/assets/{assetId}/context")
     public ObservationRepository.SourceContext context(@RequestHeader(value = TOKEN, required = false) String supplied, @PathVariable long assetId) {
-        access(supplied);
+        readAccess(supplied);
         return service.context(assetId);
     }
 
     @GetMapping(value = "/{id}/revisions/{revision}/crop", produces = MediaType.IMAGE_PNG_VALUE)
     public ResponseEntity<byte[]> crop(@RequestHeader(value = TOKEN, required = false) String supplied, @PathVariable long id, @PathVariable int revision) {
-        access(supplied);
+        readAccess(supplied);
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).header("Cache-Control", "no-store").body(service.crop(id, revision));
     }
 
@@ -88,6 +92,11 @@ public class ObservationController {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<java.util.Map<String, String>> conflict(DataIntegrityViolationException error) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(java.util.Map.of("error", "Observation evidence conflicts with a database constraint"));
+    }
+
+    private void readAccess(String supplied) {
+        if (enabled && LocalObservationReadAccess.allowed(localReadEnabled, serverAddress)) return;
+        access(supplied);
     }
 
     private void access(String supplied) {

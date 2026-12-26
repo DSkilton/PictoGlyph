@@ -16,8 +16,7 @@ from pathlib import Path
 
 DEFAULT_STATE = Path.home() / '.local/state/pictoglyph/experiment-queue'
 REPOSITORY = Path(__file__).resolve().parents[2]
-MODULE_PREFIX = 'pictoglyphml.experiments.'
-from pictoglyphml.experiments.experiment_registry import REGISTRY, DEFAULT_INPUTS, EXPERIMENTS, AUTO_RENDER
+from pictoglyphml.experiments.experiment_registry import REGISTRY, DEFAULT_INPUTS, EXPERIMENTS, AUTO_RENDER, module_path
 
 TERMINAL = {'SUCCEEDED', 'FAILED', 'INTERRUPTED', 'CANCELLED'}
 
@@ -42,7 +41,8 @@ def code_hashes(repository, kind):
     _, modules, _ = REGISTRY[kind]
     if kind in AUTO_RENDER:
         modules = (*modules, 'experiment_visualisation', 'visualisation_charts')
-    return {f'{module}.py': sha256(repository / 'pictoglyphml/experiments' / f'{module}.py') for module in ('experiment_queue', 'experiment_worker', 'experiment_registry', 'experiment_scheduler', 'experiment_monitor', *modules)}
+    paths = [Path(*module_path(module).split('.')).with_suffix('.py') for module in ('experiment_queue', 'experiment_worker', 'experiment_registry', 'experiment_scheduler', 'experiment_monitor', *modules)]
+    return {path.as_posix(): sha256(repository / path) for path in paths}
 
 
 def input_hashes(inputs):
@@ -59,7 +59,7 @@ def build_command(job):
     if kind == 'smoke':
         return prefix + ['-c', 'print("PictoGlyph experiment queue smoke test passed", flush=True)']
     args = [argument for name in names for argument in (f'--{name}', spec['inputs'][name])]
-    return prefix + ['-m', MODULE_PREFIX + module, *args, '--output', str(Path(job['directory']) / 'results')]
+    return prefix + ['-m', module_path(module), *args, '--output', str(Path(job['directory']) / 'results')]
 
 
 class ExperimentQueue:
