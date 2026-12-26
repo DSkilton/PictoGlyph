@@ -1,0 +1,54 @@
+*{box-sizing:border-box}
+body{margin:0;background:#faf9f4;color:#173331;font:16px/1.6 "Segoe UI",system-ui,sans-serif}
+.wrap{width:min(100% - 42px,1040px);margin:auto}
+header{color:#fffaf0;background:linear-gradient(118deg,#0a302e,#0b4942)}
+nav,nav div,.headstats,.maps,.example{display:flex;gap:24px}
+nav{justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff36;padding:20px 0;font-weight:600}
+nav a{color:white;text-decoration:none;font-size:14px}
+a{color:#006451;text-underline-offset:4px}
+nav a:hover{text-decoration:underline}
+.eyebrow,small{display:block;color:#116451;font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.13em}
+.eyebrow{color:#f4c67f;margin-top:42px}
+h1,h2,h3,.headstats b{font:normal clamp(34px,6vw,66px)/1.1 Georgia,serif;letter-spacing:-.035em;margin:12px 0 16px}
+h2{font-size:clamp(29px,4.2vw,44px)}
+h3{font-size:clamp(23px,3vw,30px);margin-top:34px}
+header p{color:#d8eae2;font-size:18px;max-width:750px}
+p{max-width:850px;margin:14px 0}
+.headstats{gap:7%;padding:16px 0 38px;font-size:14px;color:#d0e6df}
+.headstats b{display:block;color:white;font-size:33px;margin:0 0 4px}
+section,footer{padding:44px 0;border-bottom:1px solid #ccd7cc}
+.example,.conclusion{margin:25px 0 14px;background:#f2ebd9;border-radius:6px;padding:25px 30px;align-items:center;gap:6%}
+.example>div:first-child{width:56%}
+.example svg{width:100%;display:block;max-width:480px}
+.glyph{font:clamp(20px,3vw,40px) 'Segoe UI Historic','Noto Sans Egyptian Hieroglyphs',sans-serif;overflow-wrap:anywhere}
+.caption,footer{font-size:14px;color:#48605b}
+.scroll{overflow:auto;margin:20px 0 10px;border:1px solid #d5dbd4;border-radius:6px}
+table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:10px 13px}
+th:first-child,td:first-child{text-align:left;font-weight:650}
+th{background:#e1ece5;color:#184940}
+tr:nth-child(even){background:#f1f3ec}
+tbody tr:hover{background:#ffedc4}
+details{border-bottom:1px solid #bccfc6;margin:8px 0;padding:10px 0}
+summary{cursor:pointer;color:#08624f;font-weight:650}
+.maps{max-width:770px;margin:16px 0}
+figure{margin:0;flex:1;min-width:0}
+figure svg{width:100%;background:white}
+figcaption{font-weight:650;margin:4px 0}
+.conclusion{background:#dcece3}
+.conclusion p{margin:5px 0 0}
+@media(max-width:690px){
+.wrap{width:calc(100% - 34px)}
+nav{flex-wrap:wrap;gap:8px;font-size:14px}
+nav div{gap:16px}
+.eyebrow{margin-top:24px;font-size:10px}
+.headstats{display:grid;gap:10px;padding:6px 0 24px}
+.headstats b{font:600 16px system-ui;display:inline-block;margin:0 8px 0 0}
+header p,body{font-size:15px}
+section,footer{padding:26px 0}
+.example{display:block;padding:16px}
+.example>div:first-child{width:100%;margin-bottom:14px}
+.maps{gap:12px}
+td,th{padding:9px;font-size:13px}
+}
+@media print{nav{display:none}.scroll{overflow:visible}th,td{padding:4px;font-size:10px}header,header p,.headstats,.headstats b,.eyebrow{color:#173331;background:white}table,.maps,.example{break-inside:avoid}}
