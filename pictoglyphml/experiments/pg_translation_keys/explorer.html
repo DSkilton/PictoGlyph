@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Translation keys · PictoGlyph</title>
+<style>
+:root{--ink:#163932;--muted:#50665e;--green:#196556;--paper:#f8f7f2;--line:#d9dfd6;--gold:#8b5728;--cream:#fcfbf7}
+*{box-sizing:border-box}
+body{font:15px/1.52 system-ui,sans-serif;margin:0;background:var(--paper);color:var(--ink)}
+a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid #c98c3b;outline-offset:3px}
+header{background:var(--ink);color:white}
+.bar{max-width:1370px;margin:auto;padding:17px 30px;display:flex;align-items:center;gap:13px}
+.brand{font:26px Georgia,serif;color:#fff}
+.eyebrow,.flag,.bar small,.colname,h2,.num,summary{text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:.115em}
+.bar small{color:#c5dad5;border-left:1px solid #59817a;padding-left:17px;margin-left:7px}
+.flag{color:#d5e8de;margin-left:auto;letter-spacing:.08em}
+.flag:before{content:"";display:inline-block;background:#9ed7bb;border-radius:50%;height:7px;width:7px;margin:0 8px 1px}
+.container{display:grid;max-width:1370px;margin:auto;grid-template-columns:284px minmax(0,1fr)}
+nav{padding:28px 20px 42px 23px;border-right:1px solid var(--line)}
+#search{width:100%;border:1px solid #bdcdc2;padding:11px 13px;border-radius:7px;font:inherit;font-size:14px;color:inherit;background:white}
+h2,summary{color:var(--muted);margin:19px 0 9px;display:flex;justify-content:space-between;align-items:center}
+nav h2,summary{padding:0 9px}
+summary{cursor:pointer;display:list-item}
+nav a{display:flex;align-items:center;padding:6px 9px;border-radius:6px;font-size:14px;color:var(--ink);gap:10px}
+nav a:hover,.row:hover{background:#eaece4;text-decoration:none}
+nav a.active{background:#dbebe2;color:#134f42;font-weight:650}
+.num{color:#6e8177;font-size:10px;min-width:15px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.active .num{color:var(--green)}
+main{min-width:0;padding:35px clamp(24px,4vw,65px)}
+.eyebrow{color:var(--gold)}
+h1{font:normal clamp(32px,4.2vw,54px)/1.06 Georgia,serif;letter-spacing:-.032em;margin:9px 0 10px;overflow-wrap:anywhere}
+#meta{font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:5px 12px}
+#meta span+span:before{content:"·";margin-right:12px}
+#note{font-size:16px;max-width:750px;line-height:1.56;margin:18px 0 22px}
+.card{border:1px solid var(--line);background:var(--cream);border-radius:13px;overflow:hidden}
+#diagram{position:relative;isolation:isolate;background-image:radial-gradient(#203d2714 .8px,transparent .8px);background-size:14px 14px;padding:21px 3.2% 24px}
+#paths{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.track{display:grid;grid-template-columns:24% 32% 27%;justify-content:space-between}
+.colname{color:var(--muted);text-align:center;margin-bottom:12px;letter-spacing:.085em}
+.col{display:grid;grid-auto-rows:1fr;align-items:center;gap:14px}
+.box{font-weight:600;padding:10px 6px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;line-height:1.3;min-height:53px;border-radius:8px;overflow-wrap:anywhere}
+.box:hover{text-decoration:none}
+.version{background:#f1ece2;border:1px solid #dfd6c7;color:#704b2a}
+.script{background:#e1efe8;border:1px solid #adcec1;color:#155448}
+.language{background:#20564e;color:#fff;border:1px solid #20564e}
+a.box:hover{box-shadow:0 0 0 2px #b98451}
+.caption{border-top:1px solid var(--line);padding:10px 17px;color:var(--muted);font-size:13px;background:#fff}
+.columns{display:grid;grid-template-columns:1.2fr 1fr;gap:32px;margin:11px 0 20px}
+.row{display:block;border-top:1px solid var(--line);padding:11px 3px;line-height:1.35}
+.row strong{color:var(--green);display:flex;justify-content:space-between;gap:10px;font-weight:650}
+.row strong:after{content:"→";font-weight:400}
+.row.external strong:after{content:"↗︎"}
+.row small,.help{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+#scope{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:15px}
+[hidden]{display:none!important}
+#mobile{display:none}
+@media(max-width:940px){
+.container{grid-template-columns:238px minmax(0,1fr)}
+nav{padding:21px 10px}
+main{padding:25px 21px}
+.box{font-size:13px}
+.columns{gap:18px}
+}
+@media(max-width:760px){
+.bar{padding:12px 16px;gap:7px}.bar small{display:none}.brand{font-size:22px}.flag{font-size:10px}
+.container{display:block}nav{border-bottom:1px solid var(--line);border-right:0;padding:12px 15px}
+#mobile{display:block;font:inherit;font-weight:600;width:100%;padding:10px 13px;background:#fff;color:var(--green);border-radius:6px;border:1px solid var(--line);text-align:left}
+#mobile:after{content:"+";float:right}#mobile[aria-expanded="true"]:after{content:"−"}#mobile[aria-expanded="false"]+#browse{display:none}
+#browse{padding-top:9px;max-height:54vh;overflow:auto}
+main{padding:20px 15px}.columns{display:block;margin-top:22px}
+.colname{font-size:10px;letter-spacing:.02em}.box{font-size:12px;min-height:60px;padding:6px 3px}.col{gap:10px}
+#diagram{padding:14px 2%}.track{grid-template-columns:25% 34% 28%}.caption{font-size:12px;padding:10px}
+#note{font-size:15px}.row{padding:10px 2px}
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<svg width="30" height="32" viewBox="0 0 30 32" aria-hidden="true"><g stroke="#edc481" fill="none" stroke-width="2.1" stroke-linecap="round"><path d="M4 28V5L14 3Q26 1 26 11Q26 20 12 20M11 27V10L16 9Q20 9 20 12Q20 15 16 15"/></g></svg>
+<a class="brand" href="#pgkeys:artefact:rosetta-bm">PictoGlyph</a><small>Translation keys</small><span class="flag">Reference graph</span>
+</div></header>
+<div class="container">
+<nav aria-label="Graph catalogue">
+<button type="button" id="mobile" aria-expanded="false" aria-controls="browse">Explore the catalogue</button>
+<div id="browse"><input id="search" type="search" aria-label="Search the graph" placeholder="Find a script, text or language"><div id="list"></div></div>
+</nav>
+<main>
+<section aria-live="polite"><div id="type" class="eyebrow"></div>
+<h1 id="heading"></h1><div id="meta"></div><p id="note"></p></section>
+<div class="card" id="map">
+<div id="diagram">
+<svg id="paths" aria-hidden="true"></svg>
+<div class="track"><div class="colname">Text</div><div class="colname">Script</div><div class="colname">Language</div></div>
+<div class="track"><div class="col" id="versions"></div><div class="col" id="scripts"></div><div class="col" id="languages"></div></div>
+</div>
+<div class="caption">Select a script or language to follow its links.</div>
+</div>
+<div class="columns"><section id="links"></section><section id="evidence"></section></div>
+<p id="scope"></p>
+<noscript>This interactive graph uses JavaScript. Open the file in a browser with JavaScript enabled.</noscript>
+</main>
+</div>
+<script id="payload" type="application/json">__GRAPH_PAYLOAD__</script>
+<script>
+'use strict';
+const graph=JSON.parse(document.getElementById('payload').textContent);
+const byId=new Map(graph.nodes.map(n=>[n.id,n]));
+const $=id=>document.getElementById(id);
+const element=(tag,text,style)=>{
+  const el=document.createElement(tag);
+  if(text) el.textContent=text;
+  if(style) el.className=style;
+  return el;
+};
+const ofType=type=>graph.nodes.filter(n=>n.type===type);
+const links=(n,rel,reverse=false)=>graph.edges.filter(e=>e.type===rel && (reverse?e.target:e.source)===n.id)
+    .map(e=>byId.get(reverse?e.source:e.target));
+const href=n=>'#'+n.id;
+const home=byId.get('pgkeys:artefact:rosetta-bm');
+const catalogue=[
+  ['Translation keys',ofType('artefact').filter(n=>n.details.category==='translation_key')],
+  ['Writing systems',ofType('script').filter(n=>n.details.focus)],
+  ['Comparisons',ofType('artefact').filter(n=>n.details.category==='comparison')],
+  ['Other scripts',ofType('script').filter(n=>!n.details.focus)],
+  ['Languages & varieties',ofType('language').sort((a,b)=>a.label.localeCompare(b.label))]
+];
+const current=()=>byId.get(location.hash.slice(1)) || home;
+const number=(n,word)=>n+' '+word+(n===1?'':'s');
+function catalogueView(){
+  const q=$('search').value.trim().toLowerCase(), list=$('list');
+  list.replaceChildren();
+  catalogue.forEach(([label,items],group)=>{
+    const matching=items.filter(n=>[n.label,n.id,...(n.details.aliases||[])].join(' ').toLowerCase().includes(q));
+    if(!matching.length) return;
+    const section=element(group<3?'section':'details');
+    const title=element(group<3?'h2':'summary',label+' · '+matching.length);
+    section.append(title);
+    if(q||matching.includes(current())) section.open=true;
+    for(const n of matching){
+      const a=element('a');
+      a.href=href(n);
+      if(n===current()){ a.className='active'; a.setAttribute('aria-current','page'); }
+      a.append(element('span',String(items.indexOf(n)+1).padStart(2,'0'),'num'),element('span',n.label));
+      section.append(a);
+    }
+    list.append(section);
+  });
+  if(!list.childElementCount) list.append(element('p','No matches. Try Greek or Maya.','help'));
+}
+function row(n,description){
+  const a=element('a',null,'row');
+  if(n.type==='source'){
+    a.classList.add('external'); a.href=n.details.url; a.target='_blank'; a.rel='noreferrer noopener';
+  }else a.href=href(n);
+  a.append(element('strong',n.label));
+  if(description) a.append(element('small',description));
+  return a;
+}
+let pairs=[];
+function redraw(){
+  $('paths').replaceChildren();
+  if($('map').hidden) return;
+  const base=$('diagram').getBoundingClientRect();
+  for(const [a,b] of pairs){
+    const start=a.getBoundingClientRect(), end=b.getBoundingClientRect();
+    const x=start.right-base.left, y=start.top+start.height/2-base.top;
+    const u=end.left-base.left, v=end.top+end.height/2-base.top, m=(x+u)/2;
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d','M '+x+' '+y+' C '+m+' '+y+' '+m+' '+v+' '+u+' '+v);
+    path.setAttribute('stroke','#7e9e91');path.setAttribute('stroke-width','1.8');path.setAttribute('fill','none');
+    $('paths').append(path);
+  }
+}
+function showMap(n){
+  const texts=[...links(n,'has_version'),...links(n,'has_text')];
+  const chips=new Map();
+  pairs=[];
+  for(const id of ['versions','scripts','languages']) $(id).replaceChildren();
+  function chip(record){
+    if(!chips.has(record)){
+      const item=element(record.type==='version'?'div':'a',record.label,'box '+record.type);
+      if(record.type!=='version') item.href=href(record);
+      $(record.type+'s').append(item);
+      chips.set(record,item);
+    }
+    return chips.get(record);
+  }
+  for(const t of texts){
+    const first=chip(t), second=chip(links(t,'written_in')[0]), third=chip(links(t,'in_language')[0]);
+    first.title=[first.textContent,second.textContent,third.textContent].join(' · ');
+    first.setAttribute('aria-label',first.title);
+    pairs.push([first,second]);
+    if(!pairs.some(([a,b])=>a===second&&b===third)) pairs.push([second,third]);
+  }
+  const rows=texts.length;
+  for(const id of ['versions','scripts','languages']){
+    const col=$(id), items=Array.from(col.children);
+    col.style.gridTemplateRows='repeat('+rows+',1fr)';
+    const order=texts.map(t=>chips.get(id==='versions'?t:links(t,id==='languages'?'in_language':'written_in')[0]));
+    items.forEach(item=>{
+      item.style.gridRow=(order.indexOf(item)+1)+' / '+(order.lastIndexOf(item)+2);
+    });
+  }
+  requestAnimationFrame(redraw);
+}
+function section(parent,title,entries){
+  if(!entries.length) return;
+  parent.append(element('h2',title),...entries);
+}
+const descriptions={
+  early_form_of:['Early form of','Early variety'],historical_form_of:['Historical form of','Historical variety'],
+  dialect_of:['Variety of','Variety'],later_stage_of:['Later stage of','Later stage'],
+  based_on:['Based on','Basis for'],borrows_signs_from:['Borrows signs from','Contributed signs to'],
+  form_of:['Writing tradition','Form of this tradition'],same_decree_series:['Same decree series','Same decree series']
+};
+function show(){
+  let n=current();
+  if(!['script','language','artefact'].includes(n.type)) n=home;
+  const d=n.details, isArtefact=n.type==='artefact', isScript=n.type==='script';
+  $('mobile').setAttribute('aria-expanded','false');
+  $('search').value=''; catalogueView();
+  $('heading').textContent=n.label;
+  document.title=n.label+' · PictoGlyph';
+  $('type').textContent=isArtefact? (d.category==='comparison'?'Comparison · ':'Translation key · ')+d.kind :
+      isScript?'Writing system':'Language or variety';
+  $('map').hidden=!isArtefact;
+  const panel=$('links'), evidence=$('evidence'), sources=new Set(links(n,'documented_by'));
+  panel.replaceChildren(); evidence.replaceChildren();
+  const related=[];
+  for(const edge of graph.edges){
+    const forward=edge.source===n.id;
+    if(!forward && edge.target!==n.id) continue;
+    const other=byId.get(forward?edge.target:edge.source);
+    if(descriptions[edge.type]) related.push(row(other,descriptions[edge.type][forward?0:1]));
+    if(!isArtefact || descriptions[edge.type]){
+      for(const s of ofType('source')) if(edge.evidence.split(' | ').includes(s.details.url)) sources.add(s);
+    }
+  }
+  let meta=[];
+  if(isArtefact){
+    const langs=links(n,'attests_language'), scripts=links(n,'uses_script');
+    meta=[d.date,d.context,number(langs.length,'language'),number(scripts.length,'script')];
+    showMap(n);
+    const others=[];
+    for(const item of ofType('artefact').filter(x=>x!==n)){
+      const shared=links(item,'attests_language').filter(x=>langs.includes(x));
+      const same=links(item,'uses_script').filter(x=>scripts.includes(x));
+      if(!shared.length && !same.length) continue;
+      const via=shared.length?shared:same;
+      others.push(row(item,'Shared '+(shared.length?'language':'script')+(via.length===1?'':'s')+' · '+via.map(x=>x.label).join(', ')));
+    }
+    section(panel,'Explore related records',others);
+    if(!others.length) section(panel,'Explore a language',langs.map(x=>row(x)));
+  }else{
+    const records=links(n,isScript?'uses_script':'attests_language',true);
+    const mappings=links(n,'writes',!isScript);
+    meta=[number(records.length,'direct record'),number(mappings.length,isScript?'language':'script')];
+    section(panel,isScript?'Attested languages':'Attested scripts',mappings.map(x=>row(x)));
+    section(panel,'Texts in this catalogue',records.map(x=>row(x,x.details.kind)));
+    if(!mappings.length&&!records.length&&!related.length) panel.append(element('p','No supported language or translation key is linked in this catalogue.','help'));
+  }
+  $('meta').replaceChildren(...meta.map(s=>element('span',s)));
+  $('note').textContent=d.note||'Explore the writing systems, texts and historical varieties linked to this language.';
+  section(panel,'Other connections',related);
+  section(evidence,'Sources',[...sources].map(s=>row(s)));
+  $('scope').textContent=graph.note;
+  window.scrollTo(0,0);
+}
+$('search').addEventListener('input',catalogueView);
+$('mobile').addEventListener('click',()=>{
+  const open=$('mobile').getAttribute('aria-expanded')==='false';
+  $('mobile').setAttribute('aria-expanded',String(open));
+  if(open) $('search').focus();
+});
+$('list').addEventListener('click',event=>{
+  if(event.target.closest('a')) $('mobile').setAttribute('aria-expanded','false');
+});
+window.addEventListener('hashchange',show);
+window.addEventListener('resize',redraw);
+show();
+</script>
+</body>
+</html>

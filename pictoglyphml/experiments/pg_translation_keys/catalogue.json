@@ -1,0 +1,739 @@
+{
+  "sources": {
+    "bm-rosetta": {
+      "label": "British Museum · EA24",
+      "url": "https://www.britishmuseum.org/collection/object/Y_EA24"
+    },
+    "aia": {
+      "label": "Archaeological Institute of America · The Rosetta Stone",
+      "url": "https://www.archaeological.org/wp-content/uploads/2024/10/Rosetta-Stone.pdf"
+    },
+    "canopus": {
+      "label": "Egyptian Museum Cairo · Stela of the Canopus Decree",
+      "url": "https://egyptianmuseumcairo.eg/artefacts/stela-with-canope-decree/"
+    },
+    "upo": {
+      "label": "Universidad Pablo de Olavide · Decree of Canopus",
+      "url": "https://www.upo.es/investiga/processionsandempire/trilingual-decree-of-the-priests-gathered-in-canopus-in-honour-of-ptolemy-iii-euergetes-and-berenice-1st-version/"
+    },
+    "bisotun": {
+      "label": "Encyclopaedia Iranica · Darius’s inscriptions",
+      "url": "https://www.iranicaonline.org/articles/bisotun-iii/"
+    },
+    "cuneiform": {
+      "label": "Encyclopaedia Iranica · Cuneiform script",
+      "url": "https://www.iranicaonline.org/articles/cuneiform-script/"
+    },
+    "akkadian": {
+      "label": "Yale · Akkadian",
+      "url": "https://nelc.yale.edu/languages/akkadian"
+    },
+    "k3118": {
+      "label": "British Museum · K.3118",
+      "url": "https://www.britishmuseum.org/collection/object/W_K-3118"
+    },
+    "malta": {
+      "label": "Heritage Malta · The Cippi of Malta",
+      "url": "https://heritagemalta.mt/whats-on/the-cippi-their-story-and-voyage/"
+    },
+    "louvre": {
+      "label": "Musée du Louvre · Cippe de Malte",
+      "url": "https://collections.louvre.fr/ark:/53355/cl010165603"
+    },
+    "karatepe": {
+      "label": "UNESCO Memory of the World · Karatepe-Aslantaş",
+      "url": "https://www.unesco.org/en/memory-world/karatepe-aslantas-inscriptions"
+    },
+    "nomination": {
+      "label": "UNESCO · Karatepe nomination (Word document)",
+      "url": "https://media.unesco.org/sites/default/files/webform/mow001/nomination-karatepe-aslantas-inscriptions.docx"
+    },
+    "letoon": {
+      "label": "UNESCO World Heritage Centre · Xanthos-Letoon",
+      "url": "https://whc.unesco.org/en/list/484/"
+    },
+    "pyrgi": {
+      "label": "Museo Nazionale Etrusco · Pyrgi tablets",
+      "url": "https://www.museoetru.it/masterpieces/lamine-doro-da-pyrgi/"
+    },
+    "psalter": {
+      "label": "University of Michigan · Bilingualism in Egypt",
+      "url": "https://apps.lib.umich.edu/online-exhibits/exhibits/show/coptic-manuscripts/bilingualism-in-egypt"
+    },
+    "ucl": {
+      "label": "UCL Digital Egypt · Coptic",
+      "url": "https://www.ucl.ac.uk/museums-static/digitalegypt/writing/coptic.html"
+    },
+    "shang": {
+      "label": "Cambridge Digital Library · Chinese oracle bones",
+      "url": "https://cudl.lib.cam.ac.uk/view/MS-CUL-00001-00155/8"
+    },
+    "xian": {
+      "label": "McGill University · Jingjiao stele",
+      "url": "https://www.mcgill.ca/religiousstudies/article/jingiao-stele"
+    },
+    "linear": {
+      "label": "University of Cambridge · Mycenaean Epigraphy Group",
+      "url": "https://www.classics.cam.ac.uk/research/projects/mycep"
+    },
+    "maya": {
+      "label": "University of Bonn · Classic Maya writing",
+      "url": "https://www.uni-bonn.de/en/university/press-and-communications/publications/forsch/forsch-2021-02/forsch-article-folder-2021-02/using-data-processing-to-crack-maya-hieroglyphs"
+    },
+    "landa": {
+      "label": "Tulane University · Decipherment of Maya writing",
+      "url": "https://exhibits.tulane.edu/exhibit/the-decipherment-of-mesoamerican-writing/later-developments/"
+    },
+    "indus": {
+      "label": "The Metropolitan Museum of Art · Harappan stamp seal",
+      "url": "https://www.metmuseum.org/art/collection/search/324062?showOnly=openAccess"
+    }
+  },
+  "scripts": {
+    "egyptian-hieroglyphic": {
+      "label": "Egyptian hieroglyphs",
+      "focus": true,
+      "note": "A script used for Egyptian. The upper text on the Rosetta Stone uses this script.",
+      "sources": [
+        "bm-rosetta",
+        "aia"
+      ],
+      "aliases": [
+        "egyptian-hieroglyphs",
+        "Egyptian hieroglyphic"
+      ]
+    },
+    "cuneiform": {
+      "label": "Cuneiform",
+      "focus": true,
+      "note": "Several languages used wedge-shaped writing. The forms at Behistun are distinguished here.",
+      "sources": [
+        "cuneiform",
+        "bisotun",
+        "k3118"
+      ],
+      "aliases": []
+    },
+    "han": {
+      "label": "Historical Chinese",
+      "focus": true,
+      "note": "The Shang oracle bones and the Tang stele represent widely separated periods of Chinese writing.",
+      "sources": [
+        "shang",
+        "xian"
+      ],
+      "aliases": [
+        "Han script"
+      ]
+    },
+    "linear-b": {
+      "label": "Linear B",
+      "focus": true,
+      "note": "Mycenaean scribes wrote an early form of Greek in Linear B. This differs from the alphabet on the Rosetta Stone.",
+      "sources": [
+        "linear"
+      ],
+      "aliases": [
+        "Linear B script"
+      ]
+    },
+    "coptic": {
+      "label": "Coptic alphabet",
+      "focus": true,
+      "note": "Coptic writing uses Greek letters and additional signs from Demotic. The language is a late stage of Egyptian.",
+      "sources": [
+        "psalter",
+        "ucl"
+      ],
+      "aliases": [
+        "Coptic"
+      ]
+    },
+    "phoenician": {
+      "label": "Phoenician alphabet",
+      "focus": true,
+      "note": "The Greek and Phoenician dedications on the Maltese pillars helped scholars read Phoenician.",
+      "sources": [
+        "malta",
+        "louvre"
+      ],
+      "aliases": [
+        "Phoenician"
+      ]
+    },
+    "maya": {
+      "label": "Maya hieroglyphs",
+      "focus": true,
+      "note": "Classic Mayan is one documented language of these inscriptions. Landa’s sign list helped researchers compare signs with the Dresden Codex.",
+      "sources": [
+        "maya",
+        "landa"
+      ],
+      "aliases": [
+        "Maya",
+        "Mayan hieroglyphs"
+      ]
+    },
+    "indus": {
+      "label": "Indus signs",
+      "focus": true,
+      "note": "The signs on Harappan seals remain undeciphered. This graph leaves their language unassigned.",
+      "sources": [
+        "indus"
+      ],
+      "aliases": [
+        "Indus script"
+      ]
+    },
+    "demotic": {
+      "label": "Demotic",
+      "focus": false,
+      "note": "The middle text of the Rosetta Stone records Egyptian in Demotic.",
+      "sources": [
+        "aia",
+        "bm-rosetta"
+      ],
+      "aliases": [
+        "Egyptian Demotic"
+      ]
+    },
+    "greek": {
+      "label": "Greek alphabet",
+      "focus": false,
+      "note": "Used for the Greek texts in several multilingual inscriptions and manuscripts.",
+      "sources": [
+        "aia",
+        "malta",
+        "letoon",
+        "psalter"
+      ],
+      "aliases": [
+        "Greek"
+      ]
+    },
+    "old-persian-cuneiform": {
+      "label": "Old Persian cuneiform",
+      "focus": false,
+      "note": "The script of the Old Persian version at Behistun.",
+      "sources": [
+        "bisotun",
+        "cuneiform"
+      ],
+      "aliases": []
+    },
+    "elamite-cuneiform": {
+      "label": "Elamite cuneiform",
+      "focus": false,
+      "note": "The script of the Elamite version at Behistun.",
+      "sources": [
+        "bisotun",
+        "cuneiform"
+      ],
+      "aliases": []
+    },
+    "babylonian-cuneiform": {
+      "label": "Babylonian cuneiform",
+      "focus": false,
+      "note": "The script of the Babylonian version at Behistun.",
+      "sources": [
+        "bisotun",
+        "cuneiform"
+      ],
+      "aliases": []
+    },
+    "anatolian-hieroglyphic": {
+      "label": "Anatolian hieroglyphs",
+      "focus": false,
+      "note": "Used for Luwian at Karatepe. Egyptian hieroglyphs are a separate system.",
+      "sources": [
+        "karatepe",
+        "nomination"
+      ],
+      "aliases": [
+        "Hieroglyphic Luwian"
+      ]
+    },
+    "lycian": {
+      "label": "Lycian alphabet",
+      "focus": false,
+      "note": "Used for the Lycian version at Letoon.",
+      "sources": [
+        "letoon"
+      ],
+      "aliases": []
+    },
+    "aramaic": {
+      "label": "Aramaic script",
+      "focus": false,
+      "note": "Used for the summary at Letoon.",
+      "sources": [
+        "letoon"
+      ],
+      "aliases": []
+    },
+    "etruscan": {
+      "label": "Etruscan alphabet",
+      "focus": false,
+      "note": "Used on two tablets from Pyrgi.",
+      "sources": [
+        "pyrgi"
+      ],
+      "aliases": []
+    },
+    "syriac": {
+      "label": "Syriac script",
+      "focus": false,
+      "note": "Used for the Syriac text on the Xi’an stele.",
+      "sources": [
+        "xian"
+      ],
+      "aliases": []
+    }
+  },
+  "languages": {
+    "egyptian": "Egyptian",
+    "ancient-greek": "Ancient Greek",
+    "mycenaean": "Mycenaean Greek",
+    "greek": "Greek",
+    "coptic": "Coptic",
+    "sahidic": "Sahidic Coptic",
+    "phoenician": "Phoenician",
+    "sumerian": "Sumerian",
+    "akkadian": "Akkadian",
+    "babylonian": "Babylonian",
+    "elamite": "Elamite",
+    "old-persian": "Old Persian",
+    "luwian": "Luwian",
+    "lycian": "Lycian",
+    "aramaic": "Aramaic",
+    "etruscan": "Etruscan",
+    "chinese": "Chinese",
+    "syriac": "Syriac",
+    "classic-mayan": "Classic Mayan"
+  },
+  "artefacts": [
+    {
+      "id": "rosetta-bm",
+      "label": "Rosetta Stone",
+      "kind": "Parallel decree",
+      "category": "translation_key",
+      "date": "196 BCE",
+      "context": "Egypt",
+      "note": "The same decree survives in three scripts. Both the upper and middle texts record Egyptian. The lower text records Ancient Greek.",
+      "sources": [
+        "bm-rosetta",
+        "aia"
+      ],
+      "aliases": [
+        "EA24",
+        "Decree of Memphis"
+      ],
+      "versions": [
+        {
+          "label": "Upper text",
+          "script": "egyptian-hieroglyphic",
+          "language": "egyptian",
+          "role": "version"
+        },
+        {
+          "label": "Middle text",
+          "script": "demotic",
+          "language": "egyptian",
+          "role": "version"
+        },
+        {
+          "label": "Lower text",
+          "script": "greek",
+          "language": "ancient-greek",
+          "role": "version"
+        }
+      ]
+    },
+    {
+      "id": "canopus",
+      "label": "Canopus Decree",
+      "kind": "Parallel decree",
+      "category": "translation_key",
+      "date": "238 BCE",
+      "context": "Kom el-Hisn, Egypt",
+      "note": "This stela records a different decree using the same two languages and three scripts as the Rosetta Stone. Its findspot differs from the place of the assembly.",
+      "sources": [
+        "canopus",
+        "upo"
+      ],
+      "aliases": [],
+      "versions": [
+        {
+          "label": "Upper text",
+          "script": "egyptian-hieroglyphic",
+          "language": "egyptian",
+          "role": "version"
+        },
+        {
+          "label": "Middle text",
+          "script": "demotic",
+          "language": "egyptian",
+          "role": "version"
+        },
+        {
+          "label": "Lower text",
+          "script": "greek",
+          "language": "ancient-greek",
+          "role": "version"
+        }
+      ]
+    },
+    {
+      "id": "behistun",
+      "label": "Behistun inscription",
+      "kind": "Parallel accounts",
+      "category": "translation_key",
+      "date": "Late 6th century BCE",
+      "context": "Bisotun, Iran",
+      "note": "Darius’s account developed in stages. The three language versions differ in detail. The two placements of the Elamite text count as one language version here.",
+      "sources": [
+        "bisotun",
+        "cuneiform",
+        "akkadian"
+      ],
+      "aliases": [
+        "Bisotun",
+        "Bīsotūn",
+        "Behistun"
+      ],
+      "versions": [
+        {
+          "label": "Old Persian version",
+          "script": "old-persian-cuneiform",
+          "language": "old-persian",
+          "role": "version"
+        },
+        {
+          "label": "Elamite version",
+          "script": "elamite-cuneiform",
+          "language": "elamite",
+          "role": "version"
+        },
+        {
+          "label": "Babylonian version",
+          "script": "babylonian-cuneiform",
+          "language": "babylonian",
+          "role": "version"
+        }
+      ]
+    },
+    {
+      "id": "cippi-malta",
+      "label": "Cippi of Malta",
+      "kind": "Bilingual dedication",
+      "category": "translation_key",
+      "date": "2nd century BCE",
+      "context": "Malta",
+      "note": "The paired pillars carry Greek and Phoenician dedications that helped scholars decipher Phoenician. The graph treats the pair as a single witness group.",
+      "sources": [
+        "malta",
+        "louvre"
+      ],
+      "aliases": [
+        "Cippi of Melqart",
+        "Cippi of Malta"
+      ],
+      "versions": [
+        {
+          "label": "Greek text",
+          "script": "greek",
+          "language": "ancient-greek",
+          "role": "version"
+        },
+        {
+          "label": "Phoenician text",
+          "script": "phoenician",
+          "language": "phoenician",
+          "role": "version"
+        }
+      ]
+    },
+    {
+      "id": "karatepe",
+      "label": "Karatepe-Aslantaş",
+      "kind": "Bilingual inscription",
+      "category": "translation_key",
+      "date": "Iron Age",
+      "context": "Cilicia, Türkiye",
+      "note": "The inscriptions record a ruler’s achievements in Phoenician and Luwian. The hieroglyphs here belong to the Anatolian tradition.",
+      "sources": [
+        "karatepe",
+        "nomination"
+      ],
+      "aliases": [
+        "Karatepe"
+      ],
+      "versions": [
+        {
+          "label": "Phoenician text",
+          "script": "phoenician",
+          "language": "phoenician",
+          "role": "version"
+        },
+        {
+          "label": "Luwian text",
+          "script": "anatolian-hieroglyphic",
+          "language": "luwian",
+          "role": "version"
+        }
+      ]
+    },
+    {
+      "id": "letoon",
+      "label": "Letoon trilingual",
+      "kind": "Decree with summary",
+      "category": "translation_key",
+      "date": "337 BCE",
+      "context": "Lycia, Türkiye",
+      "note": "The Lycian and Greek texts are accompanied by a shorter Aramaic summary. Compare the summary at the level of the decree.",
+      "sources": [
+        "letoon"
+      ],
+      "aliases": [
+        "Létôon",
+        "Xanthos-Letoon"
+      ],
+      "versions": [
+        {
+          "label": "Lycian text",
+          "script": "lycian",
+          "language": "lycian",
+          "role": "version"
+        },
+        {
+          "label": "Greek text",
+          "script": "greek",
+          "language": "ancient-greek",
+          "role": "version"
+        },
+        {
+          "label": "Aramaic summary",
+          "script": "aramaic",
+          "language": "aramaic",
+          "role": "summary"
+        }
+      ]
+    },
+    {
+      "id": "k-3118",
+      "label": "Incantation tablet K.3118",
+      "kind": "Bilingual incantations",
+      "category": "translation_key",
+      "date": "Neo-Assyrian period",
+      "context": "British Museum · K.3118",
+      "note": "Both Sumerian and Akkadian occur in the same cuneiform tradition on this clay tablet. One script can carry two languages.",
+      "sources": [
+        "k3118",
+        "cuneiform"
+      ],
+      "aliases": [
+        "K.3118"
+      ],
+      "versions": [
+        {
+          "label": "Sumerian text",
+          "script": "cuneiform",
+          "language": "sumerian",
+          "role": "version"
+        },
+        {
+          "label": "Akkadian text",
+          "script": "cuneiform",
+          "language": "akkadian",
+          "role": "version"
+        }
+      ]
+    },
+    {
+      "id": "psalter-158-2",
+      "label": "Greek–Sahidic Psalter",
+      "kind": "Bilingual manuscript",
+      "category": "translation_key",
+      "date": "7th to early 8th century CE",
+      "context": "Sohag, Egypt",
+      "note": "This manuscript from the White Monastery brings Greek and Sahidic Coptic together. Coptic represents a later stage of the Egyptian language.",
+      "sources": [
+        "psalter",
+        "ucl"
+      ],
+      "aliases": [
+        "Mich. Ms. 158.2"
+      ],
+      "versions": [
+        {
+          "label": "Greek text",
+          "script": "greek",
+          "language": "greek",
+          "role": "version"
+        },
+        {
+          "label": "Sahidic text",
+          "script": "coptic",
+          "language": "sahidic",
+          "role": "version"
+        }
+      ]
+    },
+    {
+      "id": "pyrgi",
+      "label": "Pyrgi gold tablets",
+      "kind": "Related dedications",
+      "category": "comparison",
+      "date": "Late 6th century BCE",
+      "context": "Pyrgi, Italy",
+      "note": "Two Etruscan texts and one Phoenician text describe related dedications. Their correspondence is incomplete. Treat them as contextual evidence.",
+      "sources": [
+        "pyrgi"
+      ],
+      "aliases": [],
+      "versions": [
+        {
+          "label": "Etruscan text I",
+          "script": "etruscan",
+          "language": "etruscan",
+          "role": "related"
+        },
+        {
+          "label": "Etruscan text II",
+          "script": "etruscan",
+          "language": "etruscan",
+          "role": "related"
+        },
+        {
+          "label": "Phoenician text",
+          "script": "phoenician",
+          "language": "phoenician",
+          "role": "related"
+        }
+      ]
+    },
+    {
+      "id": "xian",
+      "label": "Xi’an stele",
+      "kind": "Shared monument",
+      "category": "comparison",
+      "date": "781 CE",
+      "context": "Chang’an, China",
+      "note": "Chinese and Syriac occur on this monument. Their presence alone establishes no translation between the two passages.",
+      "sources": [
+        "xian"
+      ],
+      "aliases": [
+        "Xi'an stele",
+        "Jingjiao stele",
+        "Nestorian stele"
+      ],
+      "versions": [
+        {
+          "label": "Chinese text",
+          "script": "han",
+          "language": "chinese",
+          "role": "co_attested"
+        },
+        {
+          "label": "Syriac text",
+          "script": "syriac",
+          "language": "syriac",
+          "role": "co_attested"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "from": "script:linear-b",
+      "relation": "writes",
+      "to": "language:mycenaean",
+      "source": "linear"
+    },
+    {
+      "from": "language:mycenaean",
+      "relation": "early_form_of",
+      "to": "language:greek",
+      "source": "linear"
+    },
+    {
+      "from": "language:ancient-greek",
+      "relation": "historical_form_of",
+      "to": "language:greek",
+      "source": "aia"
+    },
+    {
+      "from": "script:han",
+      "relation": "writes",
+      "to": "language:chinese",
+      "source": "shang"
+    },
+    {
+      "from": "script:maya",
+      "relation": "writes",
+      "to": "language:classic-mayan",
+      "source": "maya"
+    },
+    {
+      "from": "script:coptic",
+      "relation": "writes",
+      "to": "language:coptic",
+      "source": "ucl"
+    },
+    {
+      "from": "script:coptic",
+      "relation": "based_on",
+      "to": "script:greek",
+      "source": "psalter"
+    },
+    {
+      "from": "script:coptic",
+      "relation": "borrows_signs_from",
+      "to": "script:demotic",
+      "source": "psalter"
+    },
+    {
+      "from": "language:sahidic",
+      "relation": "dialect_of",
+      "to": "language:coptic",
+      "source": "ucl"
+    },
+    {
+      "from": "language:coptic",
+      "relation": "later_stage_of",
+      "to": "language:egyptian",
+      "source": "psalter"
+    },
+    {
+      "from": "language:babylonian",
+      "relation": "dialect_of",
+      "to": "language:akkadian",
+      "source": "akkadian"
+    },
+    {
+      "from": "script:old-persian-cuneiform",
+      "relation": "form_of",
+      "to": "script:cuneiform",
+      "source": "cuneiform"
+    },
+    {
+      "from": "script:babylonian-cuneiform",
+      "relation": "form_of",
+      "to": "script:cuneiform",
+      "source": "cuneiform"
+    },
+    {
+      "from": "script:elamite-cuneiform",
+      "relation": "form_of",
+      "to": "script:cuneiform",
+      "source": "cuneiform"
+    },
+    {
+      "from": "artefact:rosetta-bm",
+      "relation": "same_decree_series",
+      "to": "artefact:canopus",
+      "source": "canopus"
+    }
+  ]
+}
