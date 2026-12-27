@@ -1,0 +1,64 @@
+id,category,label,d_index,g_offset,provisional_confidence,tla_row,lemma_id,kom_global,tanis_global,section,page,justification
+C02,title,Kanephoros,5,0,strong,5434,d7317,22,22,I,66,The office attached to Menekrateia is specified as a title and corresponds to the genitive office name.
+C02,epithet,Philadelphos,9,2,strong,5434,dm273,24,24,I,66,The royal epithet following Arsinoe is the sibling-loving epithet on each side.
+C03,verb,assemble,1,0,strong,2597,d7156,96,96,II,66,The priests meet in council before speaking. The Greek participle carries the assembly action.
+C03,noun,temple,3,8,strong,2597,d3914,104,104,II,66,The sole cult building at Canopus is the dative sanctuary.
+C03,verb,say,12,12,strong,2597,d7853,108,108,II,66,The terminal speech verb introduces what was said.
+C04,verb,increase,2,7,strong,6892,d5864,144,144,III,67,The honours are the object of the increase. Greek uses a participle.
+C04,noun,honours,3,2,strong,6892,dm564,139,139,III,67,The plural reference to honours received by the gods is explicit.
+C04,noun,gods,6,4,strong,6892,d3321,141,141,III,67,Both expressions specify the divine recipients of honours.
+C05,adjective,other,15,8,strong,5800,d6525,223,223,V,67,The second set of subjects is qualified as other in each version.
+C06,verb,distressed,9,6,review,3674,d4047,245,245,VI,67-68,Both terms express distress among the inhabitants. The Greek participle may suggest dismay rather than sorrow.
+C07,noun,temples,15,6,strong,12740,d3474,274,274,VI,68,The people in the temples are distinguished from the other inhabitants. The Greek form is dative plural.
+C07,adjective,much,28,14,review,12740,dm939,282,282,VI,68,The final clause qualifies the amount of forethought. Greek uses a substantivised plural.
+C08,noun,grain,5,12,strong,12571,d1989,308,308,VI,68,The imported commodity is grain in both versions.
+C08,noun,price,9,17,strong,12571,d5859,313,313,VI,68,The price attached to grain is singular in the Demotic and plural in Greek.
+C08,place,Syria,20,2,review,12571,d712,298,298,VI,68,The first geographic term is tagged TOPN. Demotic phrases it as the region of the Syrian and Greek names Syria.
+C08,place,Phoenicia,24,4,review,12571,d4704,300,300,VI,68,The second geographic term is tagged TOPN. Demotic phrases it as the region of the Phoenicians and Greek names Phoenicia.
+C08,noun,places,31,11,strong,12571,d2291,307,307,VI,68,This is the general reference to the other places supplying grain after the specific origins.
+C09,verb,leave behind,2,8,strong,3116,d4386,328,328,VI,68,The benefit is left as a legacy. Greek uses a participle.
+C09,noun,benefaction,4,1,strong,3116,d2469,321,321,VI,68,The direct object is the enduring benefit or act of generosity.
+C10,verb,give,0,4,strong,7961,d7055,340,340,VI,68,The gods bestow kingship. The Greek perfect and Demotic verb share the giving action.
+C10,noun,kingship,10,8,review,7961,dm7556,344,344,VI,68,The royal office is the object of the grant. The Greek adds a qualification about stability.
+C11,noun,good things,7,3,review,6197,dm209,348,348,VI,68,This is what the gods will bestow. Greek uses a substantive adjective for good things.
+C13,noun,festival,4,3,review,4755,dm699,663,663,X,70,The annually celebrated royal procession corresponds to a public festival. The procession detail is more specific in Demotic.
+C14,adjective,great,13,8,strong,12691,d825,719,719,X,70-71,This modifies the second festival only. The two Egyptian and Greek festival descriptions otherwise vary.
+C14,verb,gather,20,13,review,12691,d7156,724,724,X,70-71,The Demotic harvest verb corresponds to the Greek noun for gathering. This is a contextual alignment across parts of speech.
+C15,verb,happen,1,0,strong,11618,d5522,947,947,XII,72,Both initial constructions introduce the event which befell the girl.
+C15,noun,maiden,8,2,strong,11618,d3517,949,949,XII,72,The status of the girl is made explicit before the description of her death.
+C16,noun,perpetuity,7,11,review,4867,d7836,1115,1115,XIII,73,The time qualifier of the honours is expressed by a Demotic eternity noun and a Greek adjective meaning everlasting.
+C17,noun,gold,9,6,review,3406,d3106,1226,1226,XIV,74,The material of the statue corresponds to the Greek adjective golden. The TLA noun identifies the material sense of nb.
+C17,ordinal,first,18,11,strong,3406,d2597,1231,1231,XIV,74,First of the two classes of temples.
+C17,ordinal,second,21,13,strong,3406,d2597,1233,1233,XIV,74,Second of the two classes of temples.
+C18,noun,processions,6,2,strong,8345,dm699,1262,1262,XIV,74,The first of two plural ritual activities corresponds to the Greek noun for ritual outings.
+C18,noun,festivals,9,4,strong,8345,d4014,1264,1264,XIV,74,This is the second of the two coordinated ritual activities.
+C19,verb,call,2,0,review,8831,d7853,1276,1276,XIV,74,The speech verb introduces the name of the statue. Greek uses the passive naming participle.
+C20,verb,wish,12,9,strong,2649,d2496,1393,1393,XV,75,The maidens participating willingly are identified by this verb of wishing.
+C20,noun,customs,17,12,review,2649,d3801,1396,1396,XV,75,The customary acts for the goddess are expressed by the law or custom term and a Greek substantive adjective.
+C20,noun,goddess,23,14,strong,2649,d3320,1398,1398,XV,75,The feminine divine recipient is explicit in both clauses. The Greek article supplies gender.
+C22,noun,ears of grain,11,10,strong,1025,d4767,1434,1434,XV,75,The offering brought by the women is explicit even though their descriptions differ.
+C22,noun,cult statue,19,14,strong,1025,d5517,1438,1438,XV,75,The image receiving the cereal offering is distinct from the goddess it represents.
+C23,noun,men,3,18,strong,5814,d4012,1459,1459,XV,75,The male performers are marked separately from the female performers. The Greek noun is plural.
+C23,noun,women,7,21,strong,5814,d5458,1462,1462,XV,75,The female performers are marked separately from the male performers.
+C23,noun,feasts,14,9,strong,5814,d4014,1450,1450,XV,75,The regular festival occasions are distinct from the processions following them.
+C23,noun,hymns,25,24,strong,5814,dm7819,1465,1465,XV,75,This is the object of the scribes' writing.
+C23,noun,books,48,39,strong,5814,d7748,1480,1479,XV,75,The books receiving the copies are explicit. The Greek offset is specific to Kom el-Hisn and shifts to 38 at Tanis.
+C25,noun,bread,6,3,strong,11594,d1123,1540,1540,XVI,76,The bread takes Berenice's name.
+C26,ordinal,third,19,13,strong,9694,d2597,1584,,XVII,76,The final ordinal in the list of three temple classes. Only the Kom el-Hisn passage is included.
+C27,noun,inner sanctuary,13,8,strong,3859,d3310,44,44,II,66,This is the innermost sacred space entered for the vesting rite.
+C27,noun,vesting,16,12,review,3859,d2471,48,48,II,66,Both versions refer to the dressing of gods. The Demotic word denotes clothing and the Greek the vesting.
+C28,noun,animals,16,11,strong,9176,d882,156,156,IV,67,The other sacred animals follow two named cult animals.
+C28,adjective,sacred,17,10,strong,9176,d3323,155,155,IV,67,This qualifies the animals as divine or sacred.
+C32,noun,rings,12,3,strong,3381,d6915,414,414,VIII,69,The engraved objects are rings in both versions.
+C32,verb,wear,15,5,strong,3381,d2197,416,416,VIII,69,The relative clause describes the priests wearing the rings.
+C32,verb,engrave,19,6,review,3381,d5970,417,417,VIII,69,The second Demotic clause makes the engraving explicit. The Greek uses a passive infinitive for inscription.
+C33,verb,register,2,0,strong,3211,d5552,537,537,IX,70,The admission of the children into groups is written as registration.
+C33,noun,phylai,7,4,strong,3211,d4970,541,541,IX,70,The phylai or institutional divisions are identified by the affiliation of the fathers.
+C33,noun,fathers,11,8,strong,3211,d727,545,545,IX,70,The kinship word identifies whose membership is inherited.
+C34,verb,petition,2,0,strong,7495,d7207,981,981,XII,72,The speech act directed to the king and queen is a request.
+C35,noun,sanctuary,5,4,review,10924,d3310,1239,1239,XIV,74,The place of installation is a sacred space. The Greek term is a substantivised adjective.
+C37,verb,see,4,3,strong,11539,d3081,1272,1272,XIV,74,The public sees the statue. The Greek passive has the statue as grammatical subject.
+C37,verb,venerate,9,6,review,11539,d1538,1275,1275,XIV,74,The act of worship corresponds to the Greek prostration or veneration verb. Honour is expressed separately.
+C39,noun,tail,2,4,strong,12272,d5709,1326,1326,XIV,74,The coiling part is the tail even though the descriptions of the crown differ.
+C39,verb,coil,9,8,strong,12272,d6900,1330,1330,XIV,74,The tail is wrapped around the staff. The Greek is a passive participle with a spelling variant at Tanis.
+C40,noun,sacrifice,5,3,review,2705,d6902,1375,1375,XV,75,The ritual offering is specified as a burnt offering in Demotic and more generally as a sacrifice in Greek.
