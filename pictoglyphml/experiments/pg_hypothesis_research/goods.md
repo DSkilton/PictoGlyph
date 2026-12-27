@@ -1,0 +1,26 @@
+# Quantities and independent checks · P77–P78
+
+The two studies use the same development parents as [P67–P74](../pg_semantic_discovery/README.md) and the pinned [SigLA, DĀMOS and normalized GORILA sources](../pg_sign_investigation/aegean.md). Both treat transcription decisions as evidence with limitations. A resemblance in counts cannot establish the physical unit or name of a commodity.
+
+## P77 · Can quantities suggest a class of goods?
+
+Take intact Linear B labels immediately preceding a positive integer on one line. Use the [P74 reference key](../pg_semantic_discovery/known.md) for people, livestock, grain, liquids, textiles and metals. For Linear A, take the last label of an intact GORILA entry ending in exactly one positive integer. Skip mixed quantities and fractions in this comparison. Labels include possible totals, qualifiers and names.
+
+Each marker gets a histogram of five count ranges, 1, 2–4, 5–9, 10–29 and 30 or more. Average its distributions across training objects, giving each object with the marker equal weight. Compare the fitted method with 99 refits that permute amounts within each training object. This control can change little on lists with the same amounts throughout. PyTorch computes the histograms for the real data and its controls together.
+
+* **Linear B role check** · Each distinct reference marker observed with a number on a validation tablet counts once. For each query, remove that marker from the category prototypes. Average the remaining training histograms per category and rank by the sum of square roots of products of corresponding probabilities. The query histogram comes only from training. Ties share credit. Unseen markers and missing correct categories receive zero. Also compare with choosing the most common remaining category by distinct marker count. The reference categories supervise this comparison. The graph shows all validation parents containing a given marker but the same form-level decision can appear on many tablets.
+* **Linear A count prediction** · Predict a hidden entry’s range from its marker. Smooth the object-weighted training histogram with two pseudo-objects at the overall training entry distribution. An unseen marker uses that distribution, which is also the frequency baseline. Score first-choice credit across all eligible held entries, sharing credit for ties. This evaluates a quantity relationship only.
+* **Linear A review list** · For each marker on at least two training objects, compare its observed distribution with the Linear B prototypes. Exclude the identical marker head in the Linear B reference vocabulary before ranking, including the part before a plus sign. Every such analogy is inconclusive. Even the nearest class may be a poor fit. Different archives can mix counting practices, different products and entirely different units.
+
+Open `p77-linear-b-roles.json` for the known-class checks and `p77-linear-a-counts.json` for the five-bin predictions and provisional training parallels.
+
+## P78 · Does a second transcription show a count after the sign?
+
+The training signal repeats [P70](../pg_semantic_discovery/measures.md) on SigLA training tablets. It measures how often a sign is immediately followed by a fraction. On the reused validation objects the target is now an **explicitly visible integer** in the normalized GORILA glyph stream. This checks a different transcription and a different signal on overlapping archaeological objects. Reusing the development split makes this exploratory.
+
+* Align only exact, unsuffixed A or AB Unicode sign numbers below 700. Use direct parent shelfmarks from the P63 tablet parser. Never bridge a line, gap or unreadable glyph. An immediate Aegean numeral counts as a hit. An ordinary identified sign or word separator in the next slot counts as a miss. Unresolved positions, including fractions and line ends, stay in the five-sign audit with no vote.
+* Quarantine **AB164**. SigLA groups both `VIN` and `*164` at that identifier in the held records. The GORILA glyphs distinguish Unicode AB131A and AB164. The `ab164_unresolved` table shows counts for the same face where possible. No assumed correspondence enters the fitted profiles, scores or graph as a positive match.
+* Compare average precision against within-object shuffles of training fraction flags and a constant-score baseline. The scored population includes every eligible marker at the surviving positions, including markers missing from training. Results can be sensitive to the editors’ encoding and to broken lines. Repeated matches on one tablet share a parent.
+* Inspect A610, A574, A618, AB164 and A303 separately. These were chosen after the earlier P70 work. A matching Unicode number is a proposed catalogue link, and cannot adjudicate the syllable versus logogram decision. Unmatched GORILA shelfmarks are listed separately for identity review. They are excluded from both metrics and the evidence graph because a different shelfmark alone cannot guarantee a new physical object.
+
+Open `p78-integer-positions.json` for the full scoring panel and `p78-focus.json` for the five-sign audit, unresolved identifiers and possible additional witnesses. No translation field is used in either experiment.
