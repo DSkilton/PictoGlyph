@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>PictoGlyph · Prediction explorer</title>
+<style>
+:root{--ink:#163531;--green:#086c57;--soft:#edf6f1;--line:#dbe6e1;--muted:#506965}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f2f5f2;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main{max-width:1100px;padding:24px;margin:auto}
+header,section,dialog{padding:24px;border:1px solid var(--line);border-radius:18px;background:white;color:inherit}
+header{color:white;background:#0e3732;border:0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.035em;margin-top:10px;line-height:1.12}
+h2{font-size:21px;letter-spacing:-.025em}
+.line,.brand,.choice{display:flex;align-items:center;gap:8px}
+.line{justify-content:space-between;flex-wrap:wrap}
+header small{letter-spacing:.08em;color:#abe8d6}
+.layout{display:grid;grid-template-columns:1fr 1.13fr;gap:16px;margin:16px 0;align-items:start}
+.layout>*{min-width:0}
+p,small,footer{color:var(--muted);font-size:14px}
+p{margin:8px 0}
+button,input,select{font:inherit;color:inherit;padding:9px 12px;background:white;min-height:44px;border:1px solid #a8bfb7;border-radius:9px;min-width:0}
+button,summary,select{cursor:pointer}
+button{font-size:14px;font-weight:600}
+button:hover,summary:hover{color:var(--green);background:var(--soft)}
+:focus-visible{outline:3px solid #d59227;outline-offset:2px}
+select,input{display:block;width:100%;margin-top:5px;font-size:16px;font-weight:500}
+label,summary{font-size:14px;font-weight:650}
+.choice{margin:12px 0;background:var(--soft);padding:4px;border-radius:12px;gap:2px}
+.choice button{flex:1;border:0;background:none;padding:6px 3px}
+.choice button[aria-pressed=true]{color:white;background:#145648}
+#slots,.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fields label{min-width:0}
+#slots{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+#slots.gap{grid-template-columns:repeat(5,minmax(0,1fr))}
+#slots button,.target{padding:10px 3px;display:grid;place-content:center;min-height:76px;gap:4px;font-size:18px;border-color:#75a999}
+#slots small{font-size:12px;font-weight:500}
+#slots .empty{border:1px dashed #9cb5af;color:var(--muted)}
+.target{background:var(--soft);border-radius:9px;color:var(--green);font-size:24px;text-align:center}
+.fields{margin:4px 0}
+#metadata,footer details{border-top:1px solid var(--line);margin-top:12px}
+summary{padding:12px 0}
+.reset{border:0;font-size:14px;color:var(--green);padding:6px 0}
+#gate{padding:10px 12px;background:var(--soft);color:#244d41;font-size:14px;border-radius:9px}
+#results summary{display:grid;grid-template-columns:20px minmax(0,1fr) auto 16px;gap:4px 9px;align-items:center;list-style:none;font-size:18px}
+#results summary::-webkit-details-marker{display:none}
+#results summary::after{content:"+";grid-column:4;grid-row:1;color:var(--green)}
+#results details[open] summary::after{content:"−"}
+#results details+details{border-top:1px solid var(--line)}
+#results strong{color:var(--green);font-size:16px}
+#results i{grid-column:2/4;display:block;border-radius:3px;background:#e4eee9;overflow:hidden}
+#results i b{display:block;height:7px;background:var(--green)}
+#results p{margin:0 0 12px 28px}
+dialog{width:min(92vw,570px);max-height:85vh}
+dialog::backdrop{background:#102a27a8}
+#inventory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:6px;padding:5px;max-height:44vh;overflow:auto}
+#inventory button{font-size:17px}
+#inventory button[aria-pressed=true]{background:var(--soft);border-color:var(--green)}
+#inventory small{display:block;font-weight:400}
+#total{font-size:14px;color:var(--muted)}
+footer li{margin-bottom:6px}
+[hidden]{display:none!important}
+@media(max-width:880px){
+main{max-width:630px;padding:12px}
+.layout{display:block;margin:12px 0}
+header,section,dialog{padding:16px}
+section+section{margin-top:12px}
+}
+@media(max-width:490px){
+main{padding:8px}
+header,section,dialog{padding:14px 12px;border-radius:14px}
+header small{font-size:11px}
+h2{font-size:19px}
+#slots{gap:4px;margin-top:6px}
+#slots button,.target{min-height:64px;font-size:16px}
+#slots small{font-size:11px}
+#mode button{font-size:clamp(11px,3.4vw,14px)}
+.choice{margin:8px 0}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="line"><b class="brand"><svg aria-hidden="true" viewBox="0 0 28 30" fill="none" width="25" height="27" stroke="#91edcd" stroke-width="1.8" stroke-linejoin="round"><path d="M14 2 26 9v13l-12 6-12-6V9Z M2 9l12 7 12-7 M14 16v12 M8 5l12 7v7 M8 13v6l6 3"/></svg>PictoGlyph</b><small>P115 &nbsp; / &nbsp; OFFLINE</small></div>
+<h1>Prediction explorer</h1>
+</header>
+<noscript>Open this file in a browser with JavaScript enabled to run the model locally.</noscript>
+<div class="layout" id="sequence-panel">
+<section>
+<div class="line"><h2>Build a sequence</h2><button class="reset" id="reset">Reset example</button></div>
+<label>Source<select id="corpus"></select></label>
+<p id="source"></p>
+<div class="choice" id="task" role="group" aria-label="Task">
+<button value="next">Next token</button><button value="missing">Missing token</button>
+</div>
+<p>Tap a token to change it. Add a second neighbour with +.</p>
+<div id="slots"></div>
+<details id="metadata"><summary>Optional metadata</summary><div class="fields" id="fields"></div></details>
+<p id="info"></p>
+</section>
+<section>
+<h2>Ranked suggestions</h2>
+<div class="choice" id="mode" role="group" aria-label="Scoring method">
+<button value="soft">Soft gate</button><button value="hard">Hard gate</button><button value="shared">Shared</button><button value="specialist">Specialist</button>
+</div>
+<div id="gate" aria-live="polite"></div>
+<p id="status" role="status"></p>
+<div id="results" aria-live="polite"></div>
+<p>Open a candidate to compare scores and training counts. The bars show its share of the model’s probability across the vocabulary. Ties follow inventory order.</p>
+</section>
+</div>
+<footer>
+<p id="scope"></p>
+<p>These are predictions from recorded sequences. A high score cannot establish a reading, translation or historical connection.</p>
+<details><summary>Sources and credits</summary><ul id="credits"></ul></details>
+</footer>
+</main>
+<dialog id="picker" aria-labelledby="title">
+<div class="line"><h2 id="title">Choose a token</h2><button id="close">Close</button></div>
+<input type="search" id="search" aria-label="Search the inventory" placeholder="Search token or code point" autocomplete="off" spellcheck="false">
+<div class="line"><span id="total" role="status"></span><button class="reset" id="clear">Remove token</button></div>
+<div id="inventory"></div>
+</dialog>
+<!--MODEL-->
+<!--PREDICT-->
+<script>
+(() => {
+const $=id=>document.getElementById(id);
+const node=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
+const pct=n=>(100*n).toFixed(2)+'%';
+const fmt=n=>n.toLocaleString('en-GB');
+const code=s=>s&&[...s].length===1&&s.codePointAt(0)>127?'U+'+s.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'):'';
+const labels={site:'Site',period:'Period',object_type:'Object type',motif:'Motif'};
+const buttons=(id,value)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.value===value));
+let task='next',mode='soft',sequence,slot;
+const stream=()=>model.streams[$('corpus').value];
+
+function choose(value){
+    sequence[slot]=value;
+    $('picker').close();
+    draw();
+    $('slots').querySelector('[data-slot="'+slot+'"]').focus();
+}
+function list(){
+    const term=$('search').value.trim().toLowerCase();
+    const options=stream().tokens.filter(t=>(t+' '+code(t)).toLowerCase().includes(term));
+    $('total').textContent=fmt(options.length)+' matches';
+    $('inventory').replaceChildren(...options.map(t=>{
+        const b=node('button',t);
+        if(code(t))b.append(node('small',code(t)));
+        b.setAttribute('aria-pressed',sequence[slot]===t);
+        b.onclick=()=>choose(t);
+        return b;
+    }));
+    $('inventory').scrollTop=0;
+}
+function pick(index,title){
+    slot=index;
+    $('search').value='';
+    $('title').textContent=title;
+    $('clear').hidden=![0,4].includes(index)||!sequence[index];
+    list();
+    $('picker').showModal();
+    $('search').focus();
+}
+function draw(){
+    buttons('task',task);
+    const box=$('slots');
+    box.replaceChildren();
+    box.classList.toggle('gap',task==='missing');
+    sequence.forEach((t,i)=>{
+        const title=['Left 2','Left 1','Predict','Right 1','Right 2'][i];
+        const b=node(i===2?'div':'button','');
+        b.append(node('small',title),node('bdi',i===2?'?':t||'+'));
+        if(i===2)b.className='target';
+        else{
+            if(!t)b.className='empty';
+            b.setAttribute('aria-haspopup','dialog');
+            b.dataset.slot=i;
+            b.onclick=()=>pick(i,title);
+        }
+        box.append(b);
+    });
+    rank();
+}
+function reset(token){
+    const s=stream(), ex=typeof token==='string'?{left:[token]}:s.examples[task];
+    sequence=[ex.left.at(-2),ex.left.at(-1),null];
+    if(task==='missing')sequence.push(ex.right[0],ex.right[1]);
+    $('source').textContent=s.script+' · '+s.unit+' inventory · '+fmt(s.tokens.length)+' tokens';
+    $('fields').replaceChildren();
+    for(const [key,title] of Object.entries(labels)){
+        const values=s.fields[key]||[];
+        if(!values.length)continue;
+        const label=node('label',title),select=node('select','');
+        select.name=key;
+        select.add(new Option('Unknown',''));
+        values.forEach(t=>select.add(new Option(t,t)));
+        label.append(select);
+        $('fields').append(label);
+    }
+    $('metadata').open=false;
+    $('metadata').hidden=!$('fields').childElementCount;
+    $('info').textContent=$('metadata').hidden?'No recorded metadata fields for this source.':'Only fields available in training are shown.';
+    draw();
+}
+function row(item,i){
+    const d=node('details',''),h=node('summary',''),bar=node('i',''),fill=node('b','');
+    fill.style.width=(100*item.probability)+'%';
+    bar.append(fill);
+    const t=node('span','');
+    t.append(node('bdi',item.token));
+    if(code(item.token))t.append(node('small',' '+code(item.token)));
+    if(item.tied>1)t.append(node('small',' · '+fmt(item.tied)+' tied'));
+    h.append(node('small',i+1),t,node('strong',pct(item.probability)),bar);
+    const evidence=[fmt(item.frequency)+' in training',fmt(item.after_left)+' after left'];
+    if(task==='missing')evidence.push(fmt(item.before_right)+' before right',fmt(item.frame)+' between both');
+    for(const [k,n] of Object.entries(item.metadata||{}))evidence.push(labels[k]+' '+fmt(n));
+    d.append(h,node('p','Shared '+pct(item.shared)+' · Specialist '+pct(item.specialist)),node('p',evidence.join(' · ')));
+    return d;
+}
+function rank(){
+    buttons('mode',mode);
+    const meta={};
+    for(const e of $('fields').querySelectorAll('select'))if(e.value)meta[e.name]=e.value;
+    const result=suggest($('corpus').value,sequence.slice(0,2).filter(Boolean),sequence.slice(3).filter(Boolean),meta,mode);
+    const w=Math.round(result.soft_specialist_weight*100);
+    const note={soft:'Blend · '+(100-w)+'% shared + '+w+'% specialist',hard:'Hard gate selects the '+result.hard_choice+' scorer',shared:'One scorer trained on all sources',specialist:'Specialist for '+stream().script};
+    const gate=['soft','hard'].includes(mode)?' · '+fmt(result.supported_calibration_queries)+' calibration queries':'';
+    $('gate').textContent=note[mode]+gate+(gate&&result.gate_basis.startsWith('insufficient')?' · Limited evidence, using shared only':'');
+    $('results').replaceChildren(...result.predictions.map(row));
+    $('status').textContent=result.unknown_context?.length?'Unseen context. Choose a known token to use its full evidence.':'';
+    $('status').hidden=!$('status').textContent;
+}
+for(const [name,s] of Object.entries(model.streams))$('corpus').add(new Option(s.label,name));
+if(model.streams['linear-a'])$('corpus').value='linear-a';
+$('corpus').onchange=$('reset').onclick=reset;
+$('fields').onchange=rank;
+$('task').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(task!==b.value){task=b.value;reset()}});
+$('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>{mode=b.value;rank()});
+$('scope').textContent='Runs locally from the '+model.device.toUpperCase()+' fit · '+Object.keys(model.streams).length+' sources · Private research';
+model.credits.forEach(c=>$('credits').append(node('li',c)));
+$('search').oninput=list;
+$('close').onclick=()=>$('picker').close();
+$('clear').onclick=()=>choose(null);
+$('sequence-panel').addEventListener('use-neighbour',({detail:{corpus,token}})=>{
+    if(!model.streams[corpus]?.tokens.includes(token))return;
+    $('corpus').value=corpus;
+    task='next';
+    reset(token);
+    $('slots').querySelector('[data-slot="1"]').focus();
+});
+reset();
+})();
+</script>
+<!--VISION-->
+</body>
+</html>
