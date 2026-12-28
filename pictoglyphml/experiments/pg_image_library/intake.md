@@ -1,0 +1,23 @@
+# Image library audit
+
+The December preparation folder supplies a completed inventory index, the original configuration, and any QA already recorded. Leave the folder and its original raw image paths in place. Close any writer before inspecting SQLite databases. Use a fresh private output directory outside the image and experiment inputs. Reports contain local paths. Keep them with the research data.
+
+| Question | Output | Interpretation |
+| --- | --- | --- |
+| P116. How many distinct candidates are available? | `inventory.csv` | One row per collection. Protected hashes take priority over blocked paths. Aliases count additional safe locations of the same bytes. Each remaining hash belongs to the one chosen location in the original index. |
+| P117. Which source permissions are recorded? | `eligibility.csv` | Original ledger values and earlier local inference scopes side by side. Blank means absent. The manifest digest identifies an earlier exact-member restriction. |
+| P118. Which rejected images merit another look? | `recovery.csv` | One row per rechecked candidate with original status, digest, decision and suggested conversion. A preview digest describes the greyscale pixels of the in-memory thumbnail. |
+| P119. Which historical vectors share an exact encoder profile? | `vector-audit.json` | Verified bulk checkpoints grouped by the entire runtime and model profile. Each source includes the database digest for later verification. |
+| How did the audit go? | `intake.json` | Global counts and warnings for P116–118. Vector issues appear separately in the P119 output. |
+
+For each collection, occurrences equal protected plus blocked plus aliases plus candidates. Candidates equal passes plus unchecked plus all QA flags. A proposed recovery stays in its original QA category. Comparing the independent ledger against the earlier queue can reveal a later, narrower permission for a subset of images. The queue's count belongs to that historical job and may overlap other evidence. The audit grants no training or retrieval permissions. Before using any image or vector, check the current source, permitted purpose, member scope, parent identity, publisher split and independent release.
+
+## Inputs and resource use
+
+- P116 reads `library.sqlite3` and `configuration.json` beside one another. It uses SQLite joins and disk-backed temporary sorts with a 128 MiB page cache target. A missing or unfinished index stops the audit. Partial QA remains visible. Counts refer to indexed image occurrences. The inventory digest is the one recorded when the index was created.
+- P117 checks the ledger against its pinned digest, then looks for `experiments/library-bulk-queue-v1/jobs.sqlite3` under the research root. It verifies earlier registry files against the queue. A missing registry yields an issue. Scopes describe earlier records only. The audit does not reauthorise the original archive, verify individual members against a permissions manifest, or change a ledger.
+- P118 reopens only unprotected, unblocked candidates flagged for low contrast, decode or size. It compares the original bytes against SHA-256 before decoding. Loose images, ZIP members and streamed TAR members stay in memory. The limits are 32 MiB per image, 60 million pixels, a minimum side of eight pixels and 65,536 requested locations per batch. TAR metadata is discarded as the stream advances. Python loads ZIP directory metadata once per batch, so multi-million-entry ZIPs may need several GiB of RAM. Directories above 1 GiB or five million declared entries are skipped. Set `recover=False` in `intake.audit` to inspect counts without opening images.
+- For low contrast, P118 tries opaque white and black backgrounds where transparency is present, then stretches a remaining nonconstant range below five grey levels. A recovered candidate may still be noise. Flat images stay excluded. No image is extracted to disk or promoted.
+- P119 looks for published `experiments/*/queue.sqlite3` and `experiments/*/embeddings.sqlite` runs with a matching summary. It checks the existing SigLIP2 revision, encoder identity, per-record metadata, partitions, image keys, finite unit vectors and record totals. Bulk runs must also match their queue, protocol and skipped-files digests. Historical exports without those receipts stay in `snapshot_only`. Batches hold up to 512 vectors. Matching profiles establish technical compatibility only. No vectors enter training through this audit.
+
+The audit uses development records. No model scores are calculated on reserved data. Unsupported formats, changed files, missing receipts and unavailable inputs remain explicit in reports or stop the audit where an original pinned input changed.

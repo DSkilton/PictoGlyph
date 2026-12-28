@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:">
+<title>PictoGlyph • Image Lab</title>
+<style>@@reader.css@@</style></head><body>
+<header><div class="wrap top">
+<div class="brand"><svg viewBox="0 0 40 40" width="37" height="37" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#106153"/><path d="M10 12h12a7 7 0 0 1 0 14h-2M14 30V16m5 3h4" stroke="#f0ffc2" fill="none" stroke-width="2.6" stroke-linecap="round"/></svg>PictoGlyph</div>
+<nav><button aria-pressed="true" data-panel="read">Try a sign</button><button data-panel="compare">Compare models</button><button data-panel="sources">Data &amp; scope</button></nav>
+<span class="offline"><i></i>Runs offline</span>
+</div></header>
+<main class="wrap">
+<section id="read">
+<div class="intro"><div><div class="eyebrow">Image lab &nbsp; / &nbsp; P116–P123</div><h1>Which sign is it?</h1>
+<p>Try a held-out image, draw a sign or open your own crop.</p></div><div class="brief" id="brief"></div></div>
+<div class="columns">
+<div class="card">
+<div class="tools"><button id="example" aria-pressed="true">Examples</button><button id="draw">Draw</button><button id="upload">Open image</button><input type="file" accept="image/png,image/jpeg" id="file" hidden></div>
+<div id="exampleTools" class="row"><select id="collection" aria-label="Choose a collection"></select><button id="next">Next sign →</button></div>
+<div class="row" id="sketchTools" hidden><span id="help"></span><button id="clear">Clear</button></div>
+<div class="paper"><canvas id="ink" width="384" height="384" aria-label="Sign under review"></canvas><span id="counter"></span></div>
+<div class="row reveal"><button id="reveal">Reveal answer</button><span id="truth" role="status"></span></div>
+<div class="option"><label><input type="checkbox" id="cut"> Hide the centre</label>
+<label id="pairLabel"><input type="checkbox" id="pair"> Add companion</label></div>
+<div id="pairHint" hidden><canvas id="mini"></canvas><p id="pairText"></p></div>
+<div id="error" role="alert"></div>
+</div>
+<div class="card results">
+<div class="row"><h2>Best matches</h2><select aria-label="Prediction method" id="method"></select></div>
+<div id="knownRow" hidden><label for="known">Provide an alphabet</label> <select id="known"></select></div>
+<p id="note"></p><div id="ranking" aria-live="polite"></div>
+<div class="policy" id="policy"></div>
+<details open><summary>How did the router vote?</summary><div id="votes"></div><p id="reference"></p></details>
+</div>
+</div>
+<div class="footnote">Each match shows training examples of that class. Scores compare the available candidates. A sign outside the collection can still receive a high score.</div>
+</section>
+<section id="compare" hidden>
+<div class="intro"><div><div class="eyebrow">Development validation</div><h1>Compare models</h1><p id="run"></p></div></div>
+<div class="card tables">
+<div class="row"><h2>Recognition</h2><select id="scope" aria-label="Restrict to an alphabet"></select></div>
+<p>Both fits use identical validation images. Corrections and new errors compare the full fit with the standard CNN. The specialist in the last row receives the correct alphabet.</p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Selected</th><th>Full</th><th>Full top 3</th><th>Corrected</th><th>New errors</th></tr></thead><tbody id="table"></tbody></table></div>
+<p id="sampleSize"></p>
+<h2>Additional evidence</h2><p id="explanation"></p>
+<div class="scroll"><table><thead><tr><th>Condition</th><th>Full images</th><th>Selected</th><th>Full</th><th>Full top 3</th></tr></thead><tbody id="evidence"></tbody></table></div>
+<p>High scores use the calibration median as a threshold. This covers only part of validation. The damage control masks an 8 × 8 square on a 24 × 24 tile.</p>
+<div id="sequence" hidden><div class="row"><h2>Sign sequences</h2><select id="corpus" aria-label="Choose a sequence corpus"></select></div>
+<p>Separate experiments on ordered transcriptions. All methods predict the same hidden token. The GRU sees the left side. The bidirectional GRU can also see the right side. Compare each with counts from the same context. These scores pool signs, letters and editorial words across sources.</p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Queries</th><th>Selected</th><th>Full</th><th>Full top 3</th></tr></thead><tbody id="seqtable"></tbody></table></div></div>
+</div>
+</section>
+<section id="sources" hidden><div class="intro"><div><div class="eyebrow">Study notes</div><h1>Data &amp; scope</h1></div></div>
+<div class="card prose"><h2>What the reader knows</h2>
+<p>This reader recognises individual signs within the listed alphabets. An ID such as “character07” belongs to its own collection. It carries no verified meaning, sound, date or place of origin. Graph records are provided for reference.</p>
+<p id="scopeInfo"></p><p id="selection"></p>
+<h2>What to try</h2><p>Pick an example. Compare the image-only result with the hard and soft router decisions, then reveal the labelled answer. Switch to “Alphabet supplied” to test a specialist with your own choice of alphabet.</p>
+<p>For your own example, use one dark sign on a pale, flat background. The reader crops, centres and resizes your image locally. Your file stays on this device. Imported images may have a different style from the teaching examples.</p>
+<h2>Sources &amp; credits</h2><pre id="credit"></pre></div></section>
+</main>
+<footer class="wrap">PictoGlyph &nbsp; / &nbsp; Research preview <span>Local inference · no uploads</span></footer>
+<script id="data" type="application/json">@@data@@</script>
+<script>@@model.js@@</script><script>@@residual.js@@</script><script>@@reader.js@@</script></body></html>
