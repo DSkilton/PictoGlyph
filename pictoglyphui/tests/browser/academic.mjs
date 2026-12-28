@@ -28,7 +28,7 @@ async function withPortal(api,run) {
             }
             if (url.pathname.startsWith('/api/')) {
                 calls.push(url);
-                return route.fulfill(api(url));
+                return route.fulfill(api(url,route.request()));
             }
             const file = new URL(url.pathname==='/'?'index.html':url.pathname.slice(1),dist);
             return route.fulfill({body:readFileSync(file),headers:{'Content-Security-Policy':policy},
@@ -53,6 +53,7 @@ test('research reports open locally, keep the original ledger and clear on sampl
         await page.locator('.pg-gallery').waitFor();
         const before=calls.length;
         await page.locator('.pg-study-link').click();
+        await page.locator('.rf-feature').click();
         await page.getByText('P75 · Fictional practice example').waitFor();
         await page.getByRole('checkbox').check();
         await button('All research findings').click();
@@ -91,6 +92,7 @@ test('research reports open locally, keep the original ledger and clear on sampl
         await button('Exit sample').click();
         await button('Explore interactive sample').click();
         await page.locator('.pg-study-link').click();
+        await page.locator('.rf-feature').click();
         await page.getByText('P75 · Fictional practice example').waitFor();
     });
 });
@@ -185,6 +187,7 @@ test('signed-in mode preserves pagination, release, role restrictions and source
         const path = url.pathname;
         if (path==='/api/auth/me') return {json:{profile:{displayName:'Reader',email:'test@example.invalid'},roles:['ROLE_RESEARCHER']}};
         if (path==='/api/contributions/mine') return {json:{contributions:[]}};
+        if (path==='/api/catalogue/findings') return {status:204};
         if (path!=='/api/catalogue/observations') return {status:404,json:{}};
         const {afterId,script,missingField} = Object.fromEntries(url.searchParams);
         const rows = source.filter(r=>(!script || r.scriptKey===script) && (!missingField || !r.material) && r.id > +(afterId||0));
@@ -215,5 +218,82 @@ test('signed-in mode preserves pagination, release, role restrictions and source
         assert.ok(!calls.some(u => u.pathname.includes('reviews')));
         await page.locator('.pg-specimen').first().click();
         await page.locator('dialog[open] .pg-no-image').waitFor();
+    });
+});
+
+test('a local illustration and selected image never leave the sample',async()=>{
+    await withPortal(guest,async(page,button,calls)=>{
+        await button('Explore interactive sample').click();
+        await page.locator('.pg-gallery').waitFor();
+        const before=calls.length;
+        await button('Photo').click();
+        await button('Falcon').click();
+        const image = await page.locator('canvas').evaluate(el=>el.toDataURL());
+        await button('Compare on this device').click();
+        await page.locator('.photo-results').waitFor();
+        assert.match(await page.locator('.photo-results button').first().innerText(),/Falcon/);
+        await button('Open sample record').click();
+        await button('Close observation').click();
+        await button('Discard image').click();
+        await page.setViewportSize({width:360,height:740});
+        await page.getByLabel('Choose an image').setInputFiles({name:'sign.png',mimeType:'image/png',buffer:Buffer.from(image.split(',')[1],'base64')});
+        await button('Rotate').click();
+        await button('Reset crop').click();
+        await button('Compare on this device').click();
+        await page.locator('.photo-results').waitFor();
+        assert.match(await page.locator('.photo-results button').first().innerText(),/Falcon/);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360);
+        assert.equal(calls.length,before);
+    });
+});
+
+test('the approved archive opens automatically and inference requires a deliberate crop confirmation',async()=>{
+    const data=examplePack();
+    data.archive=[{id:'trial',phase:'Trial',category:'Vision',title:'A negative comparison',status:'negative',
+        summary:'The control did better.',method:'Compare examples.',limitation:'Small set.',source:'Test only',metrics:[]}];
+    const model={ready:true,model:'GlyphCNN',version:'1',script:'Hiragana',classes:3};
+    let upload;
+    await withPortal((url,req)=>{
+        if(url.pathname==='/api/auth/me')return {json:{profile:{displayName:'Reader',email:'test@example.invalid'},roles:['ROLE_RESEARCHER']}};
+        if(url.pathname==='/api/contributions/mine')return {json:{contributions:[]}};
+        if(url.pathname==='/api/catalogue/observations')return {json:{observations:[],releaseId:1}};
+        if(url.pathname==='/api/catalogue/findings')return {json:data};
+        if(url.pathname==='/api/catalogue/recogniser')return {json:model};
+        if(url.pathname==='/api/auth/csrf')return {json:{headerName:'X-CSRF-TOKEN',token:'test'}};
+        if(url.pathname==='/api/catalogue/recognise'){
+            upload=req;
+            return {json:{...model,candidates:[{label:'A',score:0.7},{label:'B',score:0.2},{label:'C',score:0.1}]}};
+        }
+        return {status:404,json:{}};
+    },async (page,button,calls)=>{
+        await button('Research findings').click();
+        await page.getByLabel('Search findings').fill('negative');
+        await page.locator('.rf-archive button').first().click();
+        await page.getByRole('heading',{name:'A negative comparison'}).waitFor();
+        await button('Photo').click();
+        const encoded=await page.evaluate(()=>{
+            const canvas=document.createElement('canvas');
+            canvas.width=800;canvas.height=500;
+            const ctx=canvas.getContext('2d');
+            ctx.fillStyle='white';ctx.fillRect(0,0,800,500);
+            ctx.fillStyle='black';ctx.fillRect(250,200,90,100);
+            return canvas.toDataURL().split(',')[1];
+        });
+        await page.getByLabel('Take a photo').setInputFiles({name:'original.png',mimeType:'image/png',buffer:Buffer.from(encoded,'base64')});
+        await page.locator('.photo-method').filter({hasText:'Hiragana'}).click();
+        assert.ok(await button('Send crop for analysis').isDisabled());
+        await page.getByRole('checkbox').check();
+        await button('Rotate').click();
+        assert.ok(await button('Send crop for analysis').isDisabled());
+        assert.equal(upload,undefined);
+        await page.getByRole('checkbox').check();
+        await button('Send crop for analysis').click();
+        await page.locator('.photo-results').waitFor();
+        assert.equal(await page.locator('.photo-results button').count(),3);
+        assert.equal(upload.headers()['content-type'],'image/jpeg');
+        assert.equal(upload.headers()['x-csrf-token'],'test');
+        assert.ok(upload.postDataBuffer().length<=220*1024);
+        assert.equal(upload.postDataBuffer().readUInt16BE(0),0xffd8);
+        assert.equal(calls.filter(url=>url.pathname==='/api/catalogue/recognise').length,1);
     });
 });

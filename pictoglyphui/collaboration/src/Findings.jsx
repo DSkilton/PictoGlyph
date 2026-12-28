@@ -1,7 +1,8 @@
-import React, {useState} from 'react';
+import React, {useState,useEffect} from 'react';
 import {ArrowLeft, ArrowRight, BookOpen, BookOpenCheck, ChevronRight, Files, FileUp, Search, TriangleAlert} from 'lucide-react';
 import {comparisonText, findStudies, metricDescriptions, questions, validateFindings} from './findingsModel.js';
 import KuRoStudy, {PracticeLedger} from './KuRoStudy.jsx';
+import {ArchiveIndex,FindingPage} from './ResearchArchive.jsx';
 import './findings.css';
 
 function ReportPicker({setReport}) {
@@ -125,26 +126,48 @@ function Method({study}) {
     </>;
 }
 
-export default function Findings({finding,open,report:pack,setReport}) {
+export default function Findings({finding,open,report:pack,setReport,load}) {
     const [search,setSearch] = useState('');
     const [filter,setFilter] = useState('all');
+    const [topic,setTopic] = useState('all');
+    const [message,setMessage] = useState('');
+    const pending = Boolean(load && pack===undefined);
+    useEffect(() => {
+        if (!pending) return;
+        const controller = new AbortController();
+        setMessage('');
+        load(controller.signal).then(data => {
+            if (!controller.signal.aborted) setReport(data ? validateFindings(data) : null);
+        }).catch(() => {
+            if (controller.signal.aborted) return;
+            setMessage('The hosted findings could not be opened. Retry or choose a local report.');
+            setReport(null);
+        });
+        return () => controller.abort();
+    },[load,pending,setReport]);
+    if (pending) return <p role="status">Loading the research archive…</p>;
     const study = questions.find(row => row.id===finding);
+    const selected = pack?.archive?.find(row => row.id===finding);
+    const list = {pack,open,search,filter,setSearch,setFilter,topic,setTopic};
+    const back = <button className="pg-link rf-back" onClick={() => open(null)}><ArrowLeft size={17}/>All research findings</button>;
     return <div className="rf">
-        {study ? <>
-            <button className="pg-link rf-back" onClick={() => open(null)}><ArrowLeft size={17}/>All research findings</button>
+        {message && !pack && <div className="rf-caveat"><span role="alert">{message}</span><button onClick={()=>setReport(undefined)}>Retry</button></div>}
+        {selected ? <>{back}<FindingPage row={selected} pack={pack} open={open}/></> : study ? <>
+            {back}
             {!pack ? <><Method study={study}/><ReportPicker setReport={setReport}/></> :
                 finding==='P75' ? <KuRoStudy pack={pack} query={search}/> : <Experiment study={pack.studies.find(row => row.id===finding)} report={pack.studyReport}/>}
         </> : <>
             <div className="pg-heading"><div>
                 <h2>Research findings</h2>
-                <p>{pack ? 'Explore the evidence from PictoGlyph’s development studies. These results are separate from the catalogue.' :
+                <p>{pack ? 'Follow the evidence, including negative results, mixed findings and tests that could not run.' :
                     'Explore the research questions and methods. Open a report to view its results.'}</p>
             </div>
-                {pack && <button onClick={() => {setReport(null); setFilter('all'); setSearch('');}}><Files size={17}/>Close report</button>}
+                {pack && <button onClick={() => {setReport(null); setFilter('all'); setSearch(''); setTopic('all');}}><Files size={17}/>Close report</button>}
+                {load && !pack && !message && <button onClick={()=>setReport(undefined)}>Reload hosted report</button>}
             </div>
             {!pack && <ReportPicker setReport={setReport}/>}
             {pack && <div className="rf-report"><BookOpen size={17}/>{pack.studyReport.title} · Checked {pack.studyReport.checkedOn}</div>}
-            <StudyList {...{pack,open,search,filter,setSearch,setFilter}}/>
+            {pack?.archive ? <ArchiveIndex {...list}/> : <StudyList {...list}/>}
             {pack && <p className="rf-foot">{pack.studyReport.caveat}</p>}
         </>}
     </div>;

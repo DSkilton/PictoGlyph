@@ -1,5 +1,5 @@
 import React, {lazy, Suspense, useEffect, useRef, useState} from 'react';
-import {ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck, CheckCheck, ChevronDown, Columns2, FlaskConical, LayoutDashboard, LibraryBig, LogOut, Map, Menu, Network, PenLine, UserRound, X} from 'lucide-react';
+import {ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck, Camera, CheckCheck, ChevronDown, Columns2, FlaskConical, LayoutDashboard, LibraryBig, LogOut, Map, Menu, Network, PenLine, UserRound, X} from 'lucide-react';
 import {api} from './api.js';
 import AuthScreen from './AuthScreen.jsx';
 import Catalogue, {Inspector} from './Catalogue.jsx';
@@ -13,6 +13,7 @@ import {useCollection} from './useCollection.js';
 const Atlas = lazy(() => import('./Atlas.jsx'));
 const KnowledgeGraph = lazy(() => import('./KnowledgeGraph.jsx'));
 const Findings = lazy(() => import('./Findings.jsx'));
+const Photo = lazy(() => import('./Photo.jsx'));
 
 function Brand() {
     return <h1 className="pg-brand">
@@ -51,6 +52,7 @@ function Navigation({page, go, demo, count, reviewer, session, logout}) {
     const [work, setWork] = useState(false);
     const ref = useRef(null);
     const routes = [['dashboard','Dashboard',LayoutDashboard], ['catalogue','Catalogue',LibraryBig], ['compare','Compare',Columns2], ['findings','Research findings',BookOpenCheck]];
+    routes.push(['photo','Photo',Camera]);
     if (demo) routes.push(['atlas','Atlas & timeline',Map], ['graph','Knowledge graph',Network]);
     const account = [['contributions','My contributions',PenLine], ...(reviewer ? [['review','Review queue',CheckCheck]] : []), ['profile','Profile',UserRound]];
     function close() { setExpanded(false); setWork(false); }
@@ -89,7 +91,7 @@ function Workspace({session, client, demo, preview, refresh, logout, error, work
     const [opened, setOpened] = useState(null);
     const [filters, setFilters] = useState({});
     const [finding, setFinding] = useState(null);
-    const [report, setReport] = useState(initialReport);
+    const [report, setReport] = useState(initialReport ?? undefined);
     const main = useRef(null);
     const reviewer = session.roles.some(r => ['ROLE_REVIEWER','ROLE_ADMIN'].includes(r));
     const collection = useCollection(client);
@@ -124,7 +126,8 @@ function Workspace({session, client, demo, preview, refresh, logout, error, work
                 {page==='dashboard' && <Dashboard {...common} {...{collection,demo,reviewer,go,browse}}/>}
                 {page==='catalogue' && <Catalogue {...common} {...compare} {...{collection,filters,setFilters}}/>}
                 {page==='compare' && <Compare {...common} records={selection} onRemove={toggle} onBrowse={() => browse({})}/>}
-                {page==='findings' && <Findings {...{finding,report,setReport}} open={study => go('findings',study)}/>}
+                {page==='findings' && <Findings {...{finding,report,setReport}} load={preview?null:client.findings} open={study => go('findings',study)}/>}
+                {page==='photo' && <Photo sampleImage={demo?client.image:null} service={preview?null:client} onOpen={demo?setOpened:null} go={go}/>}
                 {page==='atlas' && demo && <Atlas {...common} records={records}/>}
                 {page==='graph' && demo && <KnowledgeGraph {...common} records={records}/>}
                 {page==='contributions' && <ContributionPages client={client}/>}
