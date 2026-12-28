@@ -79,3 +79,13 @@ npm run test:collaboration:browser
 ```
 
 Browser checks run against the built portal with the gateway content security policy and simulated academic API responses. They cover local report loading and clearing, the sample, mobile navigation, sign comparison, atlas, graph, draft and review workflows, role visibility and release-pinned pagination. Separately verify the actual academic account and publication release on staging.
+
+## Photo Lab sessions
+
+Open Photo from the navigation or Open Photo Lab from the signed-in dashboard. Identify supports camera and gallery images. Fit sign preserves the whole image with white padding. Centre fills the square. Changing the crop, comparison or expected sign clears the upload confirmation. Sign suggestions use uncalibrated scores. The linked manuscript study appears only if its recorded export fingerprint matches the running model version.
+
+**Photo log** keeps retries, mistakes and failures in tab memory while navigating the workspace. Download it as JSON before signing out or reloading. It excludes images and original filenames. Expected labels are optional and stay in the browser. The log excludes local shape comparisons and validation examples.
+
+**Validation** accepts saved paired results in both sample and authenticated workspaces. Counts are recomputed from the individual predictions, including failures in each denominator. A reviewed results object may also be provided as the optional photoValidation field of a private findings release. To run live comparisons, use the [private validation generator](../../infrastructure/collaboration/recogniser/README.md) and open the resulting file in the signed-in tab. Inspect a single sign or approve the paired run. Each record produces two square JPEG requests. A full run takes about three minutes to respect the shared gateway limit. Cancel or navigate away to stop. Use Clear local file when finished. The sample cannot submit crops, and saved comparisons contain no images.
+
+Use development examples to check the workflow. Evaluation on new phone images requires separate labelled trials. A shortlist match cannot establish meaning or translation.

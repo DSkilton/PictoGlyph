@@ -26,3 +26,19 @@ Run on a private Docker network with no published ports. Enforce user permission
 ## Test
 
 In a clean Python 3.12 environment, install `requirements.txt` plus `onnx==1.20.1` and `httpx==0.28.1`. Run `python -B -m unittest test_recogniser -v`. These tests use a synthetic ONNX graph independent of private files. Before any demonstration, test the actual exported model on an approved development example and a known photograph. Keep these checks separate from reserved evaluation data.
+
+## Local validation pack
+
+Use Python 3.11 or newer with Pillow on the research PC. Supply the approved release and exported model SHA-256 digests independently, along with the original development run. PG_IMAGE_ROOT can point to a relocated image directory. The output must be a new private file on a filesystem that enforces Unix permissions.
+
+```bash
+python -B validation_pack.py --research-root "$PICTOGLYPH_RESEARCH_ROOT" --run "$CLASSIFIER" --model "$OUT" --release-sha256 "$RELEASE_SHA" --model-sha256 "$MODEL_SHA" --output "$HOME/PictoGlyph-validation.json"
+```
+
+The script selects the 32 lowest validation image hashes, checks the approved split, hashes and checkpoint, and produces a local JSON containing small metadata-free PNGs, expected labels and 16-digit image hash prefixes. Its size limit is 12 MiB. Only distribute crops where the source terms permit it. Never use this file as the hosted findings release. The model readiness endpoint includes class labels for the optional expected sign menu when the list fits the response limit. The UI falls back to text for larger models.
+
+Run both Python suites with the test dependencies from the previous section.
+
+```bash
+python -B -m unittest test_recogniser test_validation_pack -v
+```

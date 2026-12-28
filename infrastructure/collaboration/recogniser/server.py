@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 from contextlib import asynccontextmanager
 
@@ -25,7 +26,10 @@ def build_app(directory):
     @app.get('/model')
     async def info():
         model = app.state.model
-        return answer(dict(model.identity, ready=True, classes=len(model.labels)))
+        metadata = dict(model.identity, ready=True, classes=len(model.labels))
+        if len(json.dumps(model.labels).encode()) <= 15 * 1024:
+            metadata['labels'] = model.labels
+        return answer(metadata)
 
     @app.post('/predict')
     async def predict(request: Request):

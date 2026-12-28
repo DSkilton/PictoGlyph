@@ -92,6 +92,8 @@ function Workspace({session, client, demo, preview, refresh, logout, error, work
     const [filters, setFilters] = useState({});
     const [finding, setFinding] = useState(null);
     const [report, setReport] = useState(initialReport ?? undefined);
+    const [attempts,setAttempts] = useState([]);
+    const [validation,setValidation] = useState({});
     const main = useRef(null);
     const reviewer = session.roles.some(r => ['ROLE_REVIEWER','ROLE_ADMIN'].includes(r));
     const collection = useCollection(client);
@@ -126,8 +128,8 @@ function Workspace({session, client, demo, preview, refresh, logout, error, work
                 {page==='dashboard' && <Dashboard {...common} {...{collection,demo,reviewer,go,browse}}/>}
                 {page==='catalogue' && <Catalogue {...common} {...compare} {...{collection,filters,setFilters}}/>}
                 {page==='compare' && <Compare {...common} records={selection} onRemove={toggle} onBrowse={() => browse({})}/>}
-                {page==='findings' && <Findings {...{finding,report,setReport}} load={preview?null:client.findings} open={study => go('findings',study)}/>}
-                {page==='photo' && <Photo sampleImage={demo?client.image:null} service={preview?null:client} onOpen={demo?setOpened:null} go={go}/>}
+                {page==='findings' && <Findings {...{finding,report,setReport}} load={preview?null:client.findings} open={study => go('findings',study)} tryPhoto={() => go('photo')}/>}
+                {page==='photo' && <Photo {...{attempts,setAttempts,validation,setValidation,report,setReport}} sampleImage={demo?client.image:null} service={preview?null:client} onOpen={demo?setOpened:null} go={go}/>}
                 {page==='atlas' && demo && <Atlas {...common} records={records}/>}
                 {page==='graph' && demo && <KnowledgeGraph {...common} records={records}/>}
                 {page==='contributions' && <ContributionPages client={client}/>}

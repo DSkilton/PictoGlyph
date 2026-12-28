@@ -1,5 +1,5 @@
 import React from 'react';
-import {ArrowRight, BookMarked, ChevronRight, Search, TriangleAlert} from 'lucide-react';
+import {ArrowRight, BookMarked, Camera, ChevronRight, Search, TriangleAlert} from 'lucide-react';
 import {archiveIndex, matchesFinding, outcomes} from './findingsModel.js';
 
 export function ArchiveIndex({pack,open,search,setSearch,filter,setFilter,topic,setTopic}) {
@@ -38,7 +38,7 @@ export function ArchiveIndex({pack,open,search,setSearch,filter,setFilter,topic,
     </>;
 }
 
-export function FindingPage({row,pack,open}) {
+export function FindingPage({row,pack,open,tryPhoto}) {
     const related = pack.archive.filter(r => r.id!==row.id && r.category===row.category).slice(0,3);
     return <>
         <div className="rf-eyebrow">{row.category} · {row.phase}</div>
@@ -48,6 +48,7 @@ export function FindingPage({row,pack,open}) {
                 <span className="rf-status" data-outcome={row.status}>{outcomes[row.status]}</span>
                 <h3 className="rf-subhead">How we tested it</h3><p>{row.method}</p>
                 <div className="rf-caveat"><TriangleAlert size={18}/><span><b>Limits and alternative explanations</b>{row.limitation}</span></div>
+                {tryPhoto && row.export?.format==='pictoglyph-glyphcnn-rgb64-v1' && <button className="portal-primary" onClick={tryPhoto}><Camera size={17}/>Open Photo Lab</button>}
                 <div className="rf-reference"><BookMarked size={17}/><span>{row.source}</span></div>
             </section>
             <div>

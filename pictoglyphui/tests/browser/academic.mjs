@@ -297,3 +297,126 @@ test('the approved archive opens automatically and inference requires a delibera
         assert.equal(calls.filter(url=>url.pathname==='/api/catalogue/recognise').length,1);
     });
 });
+
+function photoServices(report,model,uploads) {
+    return (url,req)=>{
+        const path=url.pathname;
+        if(path==='/api/auth/me')return {json:{profile:{displayName:'Reader',email:'reader@example.invalid'},roles:['ROLE_RESEARCHER']}};
+        if(path==='/api/contributions/mine')return {json:{contributions:[]}};
+        if(path==='/api/catalogue/observations')return {json:{observations:[],releaseId:1}};
+        if(path==='/api/catalogue/findings')return {json:report};
+        if(path==='/api/catalogue/recogniser')return {json:model};
+        if(path==='/api/auth/csrf')return {json:{headerName:'X-CSRF-TOKEN',token:'test'}};
+        if(path==='/api/catalogue/recognise'){
+            uploads.push(req);
+            return {json:{...model,candidates:[{label:'A',score:.6},{label:'B',score:.2},{label:'C',score:.1}]}};
+        }
+        return {status:404,json:{}};
+    };
+}
+
+async function samplePNG(page) {
+    return page.evaluate(()=>{
+        const canvas=document.createElement('canvas');
+        canvas.width=220;canvas.height=110;
+        const ctx=canvas.getContext('2d');
+        ctx.fillStyle='white';ctx.fillRect(0,0,220,110);
+        ctx.fillStyle='black';ctx.fillRect(50,10,15,90);ctx.fillRect(165,10,15,90);
+        return canvas.toDataURL().split(',')[1];
+    });
+}
+
+const labModel={ready:true,script:'Hiragana',model:'GlyphCNN',classes:4,labels:['A','B','C','D'],version:'0123456789abcdef'};
+
+test('mobile camera log requires confirmation after changes and links the exact export',async()=>{
+    const data=examplePack();
+    data.archive=[{id:'vision',phase:'Development',category:'Vision',title:'Evaluate the classifier',status:'positive',
+        summary:'Development sample.',method:'Recognise signs.',limitation:'No phone study.',source:'Fixture',metrics:[],
+        export:{format:'pictoglyph-glyphcnn-rgb64-v1',modelSha256:labModel.version+'1'.repeat(48)}}];
+    const uploads=[];
+    await withPortal(photoServices(data,labModel,uploads),async(page,button)=>{
+        await button('Open Photo Lab').click();
+        await button('See the evidence').waitFor();
+        await page.setViewportSize({width:320,height:730});
+        const image=await samplePNG(page);
+        await page.getByLabel('Take a photo').setInputFiles({name:'private.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
+        await page.locator('.photo-method').filter({hasText:'Hiragana'}).click();
+        const consent=page.getByRole('checkbox');
+        await consent.check();
+        await button('Fit sign').click();
+        assert.equal(await consent.isChecked(),false);
+        assert.equal(await page.getByLabel('Zoom').inputValue(),'50');
+        await consent.check();
+        await page.getByLabel(/Expected sign/).selectOption('B');
+        assert.equal(await consent.isChecked(),false);
+        await consent.check();
+        await button('Send crop for analysis').click();
+        await page.locator('.photo-truth').waitFor();
+        assert.match(await page.locator('.photo-truth').innerText(),/Rank 2/);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+        await button('Photo log (1)').click();
+        const [download]=await Promise.all([page.waitForEvent('download'),button('Save photo log').click()]);
+        const log=readFileSync(await download.path(),'utf8');
+        assert.equal(JSON.parse(log).attempts[0].rank,2);
+        assert.doesNotMatch(log,/private.png|data:image|iVBOR/);
+        await button('See the evidence').click();
+        await page.locator('.rf-case').waitFor();
+        await button('Open Photo Lab').click();
+        await button('Photo log (1)').click();
+        await button('Clear log').click();
+        await button('Clear all attempts').click();
+        await button('Photo log').waitFor();
+        assert.equal(uploads.length,1);
+    });
+});
+
+test('paired validation sends only approved crops and saved results load in the sample without API calls',async()=>{
+    const uploads=[];
+    let saved;
+    await withPortal(photoServices(examplePack(),labModel,uploads),async(page,button)=>{
+        await button('Photo').click();
+        await page.getByText('Hiragana · 4 classes',{exact:true}).waitFor();
+        await button('Validation').click();
+        const image=await samplePNG(page);
+        const pack={format:'pictoglyph-validation-v1',version:labModel.version,samples:[{key:'ffffffffffffffff',label:'B',image}]};
+        await page.getByLabel('Open validation file').setInputFiles({name:'samples.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});
+        await button('Try a manuscript').click();
+        assert.equal(await button('Send crop for analysis').isDisabled(),true);
+        assert.equal(uploads.length,0);
+        await button('Validation').click();
+        assert.equal(await button('Check 1 image').isDisabled(),true);
+        await page.getByRole('checkbox').check();
+        await button('Check 1 image').click();
+        await button('Save results').waitFor({timeout:15000});
+        assert.equal(uploads.length,2);
+        assert.notDeepEqual(uploads[0].postDataBuffer(),uploads[1].postDataBuffer());
+        for(const req of uploads){
+            assert.equal(req.headers()['content-type'],'image/jpeg');
+            assert.equal(req.headers()['x-csrf-token'],'test');
+            assert.equal(req.postDataBuffer().readUInt16BE(0),0xffd8);
+        }
+        const [file]=await Promise.all([page.waitForEvent('download'),button('Save results').click()]);
+        saved=readFileSync(await file.path(),'utf8');
+        assert.equal(JSON.parse(saved).centre.topThree,1);
+        assert.doesNotMatch(saved,/iVBOR|samples.json|data:image/);
+        await page.setViewportSize({width:360,height:740});
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360);
+        await button('Inspect crop').click();
+        await page.getByRole('checkbox').check();
+        await button('Send crop for analysis').click();
+        await page.locator('.photo-truth').waitFor();
+        await button('Photo log').click();
+        await page.getByText(/No attempts yet/).waitFor();
+        assert.equal(uploads.length,3);
+    });
+    await withPortal(guest,async(page,button,calls)=>{
+        await button('Explore interactive sample').click();
+        const before=calls.length;
+        await button('Photo').click();
+        await button('Validation').click();
+        await page.getByLabel('Open validation file').setInputFiles({name:'results.json',mimeType:'application/json',buffer:Buffer.from(saved)});
+        await page.getByText('Imported comparison').waitFor();
+        assert.equal(await button('Try a manuscript').count(),0);
+        assert.equal(calls.length,before);
+    });
+});
