@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>PictoGlyph · Evidence Atlas</title>
+<style>/*STYLE*/</style></head>
+<body>
+<aside id="rail">
+  <div class="brand"><svg viewBox="0 0 44 44" width="41" height="41" aria-hidden="true"><g fill="none" stroke="#70efcf" stroke-width="1.65" stroke-linejoin="round"><path d="M21 3 39 13v18L22 41 5 31V13Z"/><path d="m5 13 17 10 17-10M22 41V23M13 18V9m17 9V9M13 36V26l9 5 9-5v10"/></g><circle cx="22" cy="13" r="3.3" fill="#75f8d7"/></svg><div><b>PictoGlyph</b><small>Evidence atlas</small></div>
+    <button class="icon mobile" id="closeRail" data-icon="close" aria-label="Close graphs"></button></div>
+  <div class="rail-title"><span>Graphs</span><span id="amount"></span></div>
+  <div id="library"></div>
+  <footer>
+    <input type="file" id="files" multiple accept=".json,application/json" hidden>
+    <button id="import" data-icon="plus">Import graphs</button>
+    <button id="save" data-icon="download" title="Save this collection as a new offline HTML file">Save atlas</button>
+  </footer>
+</aside>
+<div id="veil"></div>
+<main>
+  <header><button class="icon mobile" data-icon="menu" id="openRail" aria-label="Choose graph"></button>
+    <div class="searchbox"><span data-icon="search"></span><input id="search" placeholder="Find a sign, object or claim" aria-label="Search all graphs" autocomplete="off" spellcheck="false"><kbd>/</kbd><div id="matches" hidden></div></div>
+    <div class="spacer"></div><button data-icon="compare" id="compare" aria-label="Compare graphs" title="Compare with another graph">Compare</button><button id="about" data-icon="info" class="icon" aria-label="About this graph and controls" title="About this graph and controls"></button>
+  </header>
+  <div id="workspace">
+    <section id="stage">
+      <canvas id="scene" tabindex="0" aria-label="3D graph. Drag to orbit, scroll to zoom, select a node to explore. Use search to navigate by keyboard."></canvas>
+      <div id="heading">
+        <div id="eyebrow"></div><h1 id="title"></h1><div id="counts"></div>
+        <div id="trail"></div>
+      </div>
+      <div id="history">
+        <button id="back" data-icon="back" aria-label="Back" title="Back one step">Back</button>
+        <button id="reset" data-icon="reset" aria-label="Reset view" title="Reset view and return to the whole graph">Reset view</button>
+      </div>
+      <div id="tools">
+        <button id="spin" class="icon" data-icon="orbit" aria-label="Rotate automatically" title="Rotate automatically" aria-pressed="false"></button>
+        <button id="plus" class="icon" data-icon="plus" aria-label="Zoom in" title="Zoom in"></button>
+        <button id="minus" class="icon" data-icon="minus" aria-label="Zoom out" title="Zoom out"></button>
+        <button id="fit" class="icon" data-icon="fit" aria-label="Fit view" title="Fit the visible graph"></button>
+      </div>
+      <div id="hint"></div>
+      <div id="tip" hidden></div>
+    </section>
+    <div id="keybar"><span id="legend"></span><button id="list" data-icon="list">Nodes</button></div>
+  </div>
+</main>
+<aside id="drawer" hidden>
+  <div class="drawerTop"><span id="kind"></span><button id="close" class="icon" data-icon="close" aria-label="Close details"></button></div>
+  <div id="details"></div>
+</aside>
+<div role="status" id="toast" hidden></div>
+<script type="application/json" id="graphs">/*GRAPHS*/</script>
+<script>
+"use strict";
+/*APP*/
+</script></body></html>
