@@ -3,6 +3,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {sampleRecords} from '../../collaboration/src/sampleRecords.js';
+import {examplePack} from '../findingsFixture.js';
 
 const dist = new URL('../../dist-collaboration/',import.meta.url);
 const nginx = readFileSync(new URL('../../collaboration/nginx.conf',import.meta.url),'utf8');
@@ -45,6 +46,54 @@ function guest(url) {
     if (url.pathname==='/api/auth/capabilities') return {json:{registrationMode:'disabled'}};
     return {status:404,json:{}};
 }
+
+test('research reports open locally, keep the original ledger and clear on sample exit',async () => {
+    await withPortal(guest,async (page,button,calls) => {
+        await button('Explore interactive sample').click();
+        await page.locator('.pg-gallery').waitFor();
+        const before=calls.length;
+        await page.locator('.pg-study-link').click();
+        await page.getByText('P75 · Fictional practice example').waitFor();
+        await page.getByRole('checkbox').check();
+        await button('All research findings').click();
+        const upload = data => page.getByLabel('Open findings file').setInputFiles({
+            name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))
+        });
+        await upload({});
+        await page.getByRole('alert').waitFor();
+        await upload(examplePack());
+        await page.locator('.rf-tally').waitFor();
+        await page.getByLabel('Search findings').fill('Sample B');
+        await page.locator('.rf-feature').click();
+        assert.equal(await button('Sample B').getAttribute('aria-pressed'),'true');
+        assert.equal(await page.getByRole('checkbox').count(),0);
+        await button('Sample A').click();
+        await page.getByRole('checkbox').press('Space');
+        assert.match(await page.locator('.rf-outcome').innerText(),/¼ below/);
+        await button('Sample B').click();
+        await button('Sample A').click();
+        assert.equal(await page.getByRole('checkbox').isChecked(),false);
+        await button('All research findings').click();
+        assert.equal(await page.getByLabel('Search findings').inputValue(),'Sample B');
+        await page.getByLabel('Search findings').fill('');
+        await page.getByLabel('Study status').selectOption('blocked');
+        assert.equal(await page.locator('.rf-list button').count(),1);
+        await page.locator('.rf-list button').click();
+        assert.equal(await page.locator('.rf-comparison').count(),0);
+        await button('Dashboard').click();
+        await page.setViewportSize({width:320,height:700});
+        await button('Menu').click();
+        await button('Research findings').click();
+        await page.locator('.rf-list button').filter({hasText:'P77'}).click();
+        await page.getByText('−20.00 pp').waitFor();
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+        assert.equal(calls.length,before);
+        await button('Exit sample').click();
+        await button('Explore interactive sample').click();
+        await page.locator('.pg-study-link').click();
+        await page.getByText('P75 · Fictional practice example').waitFor();
+    });
+});
 
 test('explore the sample on desktop and mobile without calling a live endpoint', async () => {
     await withPortal(guest,async (page,button,calls) => {
@@ -143,6 +192,9 @@ test('signed-in mode preserves pagination, release, role restrictions and source
     },async (page,button,calls) => {
         await button('Browse catalogue').click();
         await button('Load more').waitFor();
+        await button('Research findings').click();
+        await page.getByLabel('Open findings file').waitFor();
+        await button('Catalogue').click();
         assert.equal(await button('Knowledge graph').count(),0);
         assert.equal(await button('Atlas & timeline').count(),0);
         await page.getByLabel('Missing or unverified').selectOption('material');

@@ -1,5 +1,5 @@
 import React, {lazy, Suspense, useEffect, useRef, useState} from 'react';
-import {ArrowRight, ArrowUpRight, BookOpen, CheckCheck, ChevronDown, Columns2, FlaskConical, LayoutDashboard, LibraryBig, LogOut, Map, Menu, Network, PenLine, UserRound, X} from 'lucide-react';
+import {ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck, CheckCheck, ChevronDown, Columns2, FlaskConical, LayoutDashboard, LibraryBig, LogOut, Map, Menu, Network, PenLine, UserRound, X} from 'lucide-react';
 import {api} from './api.js';
 import AuthScreen from './AuthScreen.jsx';
 import Catalogue, {Inspector} from './Catalogue.jsx';
@@ -12,6 +12,7 @@ import {useCollection} from './useCollection.js';
 
 const Atlas = lazy(() => import('./Atlas.jsx'));
 const KnowledgeGraph = lazy(() => import('./KnowledgeGraph.jsx'));
+const Findings = lazy(() => import('./Findings.jsx'));
 
 function Brand() {
     return <h1 className="pg-brand">
@@ -49,7 +50,7 @@ function Navigation({page, go, demo, count, reviewer, session, logout}) {
     const [expanded, setExpanded] = useState(false);
     const [work, setWork] = useState(false);
     const ref = useRef(null);
-    const routes = [['dashboard','Dashboard',LayoutDashboard], ['catalogue','Catalogue',LibraryBig], ['compare','Compare',Columns2]];
+    const routes = [['dashboard','Dashboard',LayoutDashboard], ['catalogue','Catalogue',LibraryBig], ['compare','Compare',Columns2], ['findings','Research findings',BookOpenCheck]];
     if (demo) routes.push(['atlas','Atlas & timeline',Map], ['graph','Knowledge graph',Network]);
     const account = [['contributions','My contributions',PenLine], ...(reviewer ? [['review','Review queue',CheckCheck]] : []), ['profile','Profile',UserRound]];
     function close() { setExpanded(false); setWork(false); }
@@ -82,16 +83,19 @@ function Navigation({page, go, demo, count, reviewer, session, logout}) {
     </nav>;
 }
 
-function Workspace({session, client, demo, preview, refresh, logout, error, workspaceSwitch}) {
-    const [page, setPage] = useState('dashboard');
+function Workspace({session, client, demo, preview, refresh, logout, error, workspaceSwitch, initialReport}) {
+    const [page, setPage] = useState(initialReport ? 'findings' : 'dashboard');
     const [selection, setSelection] = useState([]);
     const [opened, setOpened] = useState(null);
     const [filters, setFilters] = useState({});
+    const [finding, setFinding] = useState(null);
+    const [report, setReport] = useState(initialReport);
     const main = useRef(null);
     const reviewer = session.roles.some(r => ['ROLE_REVIEWER','ROLE_ADMIN'].includes(r));
     const collection = useCollection(client);
-    function go(next) {
+    function go(next, study=null) {
         setOpened(null);
+        setFinding(study);
         setPage(next);
         window.scrollTo(0,0);
         main.current?.focus({preventScroll:true});
@@ -109,7 +113,7 @@ function Workspace({session, client, demo, preview, refresh, logout, error, work
     const draftKey = session.profile.id ?? session.profile.email;
     return <DraftSession key={draftKey}>
         {demo && <div className="pg-banner"><div>
-            <strong><FlaskConical size={15}/>Sample workspace</strong><span>Fictional records · Changes reset on exit</span>
+            <strong><FlaskConical size={15}/>Sample workspace</strong><span>Fictional catalogue · Changes reset on exit</span>
             <button onClick={logout}>Exit sample <ArrowUpRight size={15}/></button>
         </div></div>}
         <header className="pg-top"><div><Brand/>{workspaceSwitch}<Navigation {...{page,go,demo,reviewer,session,logout}} count={selection.length}/></div></header>
@@ -120,6 +124,7 @@ function Workspace({session, client, demo, preview, refresh, logout, error, work
                 {page==='dashboard' && <Dashboard {...common} {...{collection,demo,reviewer,go,browse}}/>}
                 {page==='catalogue' && <Catalogue {...common} {...compare} {...{collection,filters,setFilters}}/>}
                 {page==='compare' && <Compare {...common} records={selection} onRemove={toggle} onBrowse={() => browse({})}/>}
+                {page==='findings' && <Findings {...{finding,report,setReport}} open={study => go('findings',study)}/>}
                 {page==='atlas' && demo && <Atlas {...common} records={records}/>}
                 {page==='graph' && demo && <KnowledgeGraph {...common} records={records}/>}
                 {page==='contributions' && <ContributionPages client={client}/>}
@@ -131,7 +136,7 @@ function Workspace({session, client, demo, preview, refresh, logout, error, work
     </DraftSession>;
 }
 
-export default function App({workspaceSwitch, previewClient, demo=false, openDemo, exitDemo}) {
+export default function App({workspaceSwitch, previewClient, demo=false, openDemo, exitDemo, initialReport=null}) {
     const client = previewClient || api;
     const preview = Boolean(previewClient);
     const [session,setSession] = useState(preview && !demo ? null : undefined);
@@ -158,7 +163,7 @@ export default function App({workspaceSwitch, previewClient, demo=false, openDem
         catch (e) { if (e.status===401) setSession(null); else setError(e.message); }
     }
     return <div className="pg-portal">
-        {session ? <Workspace key={session.profile.email} {...{session,client,demo,preview,refresh,logout,error,workspaceSwitch}}/> :
+        {session ? <Workspace key={session.profile.email} {...{session,client,demo,preview,refresh,logout,error,workspaceSwitch,initialReport}}/> :
             <><header className="pg-top"><div><Brand/>{workspaceSwitch}<span className="pg-brand-caption">Academic collaboration</span></div></header>
                 <main className="pg-main">
                     {error && <p role="alert" className="error">{error}</p>}
