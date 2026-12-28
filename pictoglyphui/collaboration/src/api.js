@@ -36,6 +36,14 @@ export function createClient(fetcher=fetch) {
         selected: signal=>request('/api/auth/profile',{signal}),
         profile: data=>write('/api/auth/profile',data,'PUT'),
         catalogue: (parameters,signal)=>query('/api/catalogue/observations',parameters,signal),
+        findings: signal=>request('/api/catalogue/findings',{signal}),
+        recogniser: signal=>request('/api/catalogue/recogniser',{signal}),
+        recognise: async (crop,signal)=>{
+            if (crop.type!=='image/jpeg' || !crop.size || crop.size>220*1024) throw new Error('Please choose a smaller crop.');
+            const token=await request('/api/auth/csrf',{signal});
+            if (token?.headerName!=='X-CSRF-TOKEN' || !token.token) throw new Error('Missing request protection');
+            return request('/api/catalogue/recognise',{signal,method:'POST',headers:{'Content-Type':'image/jpeg','X-CSRF-TOKEN':token.token},body:crop});
+        },
         observation: (id,signal)=>request('/api/catalogue/observations/'+encodeURIComponent(id),{signal}),
         image: id=>'/api/catalogue/observations/'+encodeURIComponent(id)+'/image',
         create: data=>write('/api/contributions',data),

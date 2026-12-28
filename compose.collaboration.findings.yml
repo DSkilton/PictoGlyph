@@ -1,0 +1,11 @@
+services:
+  backend:
+    environment:
+      COLLAB_FINDINGS_FILE: /run/pictoglyph-research/approved.json
+    volumes:
+      - type: bind
+        source: ${COLLAB_FINDINGS_DIR:?Choose a directory containing approved.json outside the checkout}
+        target: /run/pictoglyph-research
+        read_only: true
+        bind:
+          create_host_path: false

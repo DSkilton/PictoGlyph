@@ -1,0 +1,30 @@
+services:
+  backend:
+    environment:
+      COLLAB_RECOGNITION_ENABLED: "true"
+    networks:
+      - recognition
+  recogniser:
+    build:
+      context: ./infrastructure/collaboration/recogniser
+    networks:
+      - recognition
+    volumes:
+      - type: bind
+        source: ${COLLAB_MODEL_DIR:?Choose a directory containing model.json and model.onnx outside the checkout}
+        target: /model
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+networks:
+  recognition:
+    internal: true

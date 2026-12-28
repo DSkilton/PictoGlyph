@@ -24,6 +24,15 @@ const unit = value => Number.isFinite(value) && value >= 0 && value <= 1;
 const fields = (item,keys) => item && keys.every(k => text(item[k]));
 const list = (items,valid,limit=100) => Array.isArray(items) && items.length > 0 && items.length <= limit && items.every(valid);
 
+export const outcomes = {positive:'Positive',mixed:'Mixed',negative:'Negative',blocked:'Blocked',context:'Background'};
+const topics = ['Vision','Language','Context','Data quality','Sequences','Methods'];
+const studyTopic = {P75:'Language',P76:'Language',P77:'Context',P78:'Language',P79:'Sequences',P80:'Sequences',P81:'Context',P82:'Language'};
+function validFinding(row) {
+    return fields(row,['id','phase','title','category','summary','method','limitation','source','status'])
+        && !questions.some(q => q.id===row.id) && topics.includes(row.category) && Object.hasOwn(outcomes,row.status)
+        && Array.isArray(row.metrics) && row.metrics.length<=8 && row.metrics.every(metric => fields(metric,['label','value']));
+}
+
 function validComparison(row) {
     return fields(row,['dataset','metric','method','control']) && Object.hasOwn(metricDescriptions,row.metric)
         && positive(row.n) && unit(row.score) && unit(row.baseline) && Number.isFinite(row.gain)
@@ -52,9 +61,36 @@ export function validateFindings(data) {
         || !unit(s.score) || !unit(s.control) || !Array.isArray(s.balanced) || !s.balanced.every(text)
         || s.exact !== s.balanced.length || Math.abs(s.score - s.exact/s.checks) > 0.00005
         || !list(cases,validCase) || s.tablets>cases.length || cases.length + s.exact !== s.checks || new Set(cases.map(row => row.id)).size !== cases.length) {
-        throw new Error('Choose a complete PictoGlyph P75–P82 findings file. This file is missing required fields or contains inconsistent results.');
+        throw new Error('Choose a PictoGlyph findings file. Some required fields are missing or the figures are inconsistent.');
     }
+    if (data.archive !== undefined && (!list(data.archive,validFinding,400) || new Set(data.archive.map(r => r.id)).size !== data.archive.length))
+        throw new Error('The research archive is incomplete or contains duplicate entries.');
     return data;
+}
+
+function outcome(row) {
+    if (row.status==='blocked') return 'blocked';
+    if (row.id==='P75') return 'mixed';
+    if (row.results.every(r => r.gain>0)) return 'positive';
+    if (row.results.every(r => r.gain<0)) return 'negative';
+    return 'mixed';
+}
+
+export function archiveIndex(pack) {
+    const core = findStudies(pack,'','all').map(row => ({...row,phase:row.id,category:studyTopic[row.id],status:outcome(row)}));
+    return [...pack.archive,...core].sort((a,b) => (Number(a.phase.match(/P(\d+)/)?.[1])||0)-(Number(b.phase.match(/P(\d+)/)?.[1])||0));
+}
+
+export function matchesFinding(row,query) {
+    const term = query.trim().toLowerCase();
+    const phase = /^p(\d+)$/.exec(term);
+    if (phase) {
+        return Array.from(row.phase.matchAll(/P(\d+)(?:[–-]P?(\d+))?/gi))
+            .some(([,from,to]) => +from<=+phase[1] && +phase[1]<=+(to||from));
+    }
+    const extra = row.metrics ? [row.method,row.limitation,row.source,...row.metrics.flatMap(m => [m.label,m.value])]
+        : [row.caveat,...(row.id==='P75' ? row.terms : row.results.map(r => r.dataset))];
+    return [row.phase,row.category,row.title,row.summary,...extra].join(' ').toLowerCase().includes(term);
 }
 
 export function findStudies(pack,query,filter) {

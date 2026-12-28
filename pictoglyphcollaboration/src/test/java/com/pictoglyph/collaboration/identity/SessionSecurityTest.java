@@ -58,6 +58,12 @@ class SessionSecurityTest {
         MockHttpSession session = (MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).param("username","researcher@test.ac.uk").param("password","fixture passphrase"))
                 .andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
         mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.profile.displayName").value("Fixture researcher"));
+        mvc.perform(get("/api/catalogue/findings")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/catalogue/recogniser")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/catalogue/findings").session(session)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/catalogue/recogniser").session(session)).andExpect(status().isNoContent());
+        mvc.perform(post("/api/catalogue/recognise").session(session).contentType("image/jpeg")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/catalogue/recognise").session(session).contentType("image/jpeg").with(csrf())).andExpect(status().isServiceUnavailable());
         mvc.perform(get("/research/observations").session(session)).andExpect(status().isForbidden());
         mvc.perform(get("/api/reviews/pending").session(session)).andExpect(status().isForbidden());
         jdbc.update("UPDATE collaboration.user_account SET status='SUSPENDED' WHERE id=?",account);

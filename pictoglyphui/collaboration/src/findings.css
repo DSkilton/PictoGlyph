@@ -125,3 +125,36 @@
     .rf-bar { grid-template-columns: minmax(0,1fr) auto; gap: 5px; }
     .rf-bar svg { grid-column: 1/-1; grid-row: 2; }
 }
+
+.rf-outcomes { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:9px; }
+.rf-outcomes button { color:var(--muted); justify-content:flex-start; padding:13px 16px; gap:11px; flex-wrap:wrap; }
+.rf-outcomes button[aria-pressed=true] { background:#103f3d; color:white; border-color:#103f3d; }
+.rf-outcomes b { font:550 26px/1 var(--serif); }
+.rf-guide { font-size:14px; color:var(--muted); margin:18px 0; }
+.rf-archive button { grid-template-columns:minmax(0,1fr) auto auto; border-radius:0; }
+.rf-archive button:first-child { border-radius:14px 14px 0 0; }
+.rf-archive button:last-child { border-radius:0 0 14px 14px; }
+.rf-archive .rf-phases { color:var(--teal); font-weight:640; font-size:13px; }
+.rf-archive .rf-summary { max-width:85ch; }
+.rf-archive .rf-summary strong { font:600 22px/1.24 var(--serif); }
+.rf-status[data-outcome=positive] { background:#e3f2ec; color:#0e574c; }
+.rf-status[data-outcome=negative] { background:#f9e7e3; color:#873d29; }
+.rf-status[data-outcome=blocked] { background:#faefd9; color:#714a1f; }
+.rf-status[data-outcome=mixed] { background:#e7eef8; color:#264d77; }
+.rf .rf-subhead { margin-top:20px; }
+.rf-summary-data .row { padding:14px 0; border-bottom:1px solid var(--line); }
+.rf-summary-data .row strong { font:590 19px var(--serif); color:var(--teal); }
+.rf-summary-data + .rf-related { margin-top:16px; }
+.rf-related button { text-align:left; width:100%; justify-content:space-between; color:var(--teal); padding:13px 0; border:0; }
+.rf-tools button { padding-block:11px; }
+@media(max-width:965px) {
+    .rf-outcomes { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:650px) {
+    .rf-outcomes button { display:grid; justify-content:center; gap:5px; font-size:12px; padding:10px 5px; }
+    .rf-outcomes b { font-size:23px; }
+    .rf-tools select { flex:1; min-width:0; }
+    .rf-archive .rf-status { grid-area:1/1/2/2; justify-self:start; }
+    .rf-archive svg { grid-area:1/3/2/4; }
+    .rf-archive .rf-summary strong { font-size:20px; }
+}

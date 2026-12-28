@@ -53,11 +53,19 @@ The sign illustrations are rendered glyphs from Noto Sans Egyptian Hieroglyphs, 
 
 ## Research findings
 
-Open **Research findings** in the academic navigation or select the featured KU-RO study on the dashboard. The public build includes the eight study methods and a labelled fictional arithmetic example. Use **Open findings file** to read a PictoGlyph P75–P82 JSON report on this device. The report stays in the mounted workspace, including while browsing the catalogue. Closing the report, reloading, signing out or exiting the sample clears the imported data. The viewer makes no research API requests or database changes.
+Open **Research findings** from the academic navigation or dashboard. In an authenticated workspace the first visit checks for a configured report at `GET /api/catalogue/findings`. The sample and local preview never fetch a hosted report. When none is available, the build offers eight study methods and a labelled fictional arithmetic example. Use **Open findings file** to inspect a local report. Closing the report, reloading, signing out or exiting the sample clears the imported data. No local file is sent to the server.
 
 Search by study code, script, tablet or entry. Select a tablet face to see the counted entries and written total. A grouping switch changes only the marked rows. The original validation figures stay fixed and changing tablets restores the original grouping. Blocked comparisons have no score. Other results show the method alongside its own control, sample size, signed change, limitations and sources. Changes in rates use percentage points. AUC and average precision stay on their original scale.
 
 Report schema version 1 expects `studyReport`, `kuRoSummary`, `kuRoCases` and `studies`. See `tests/findingsFixture.js` for a complete synthetic example. Amounts are integer quarter units. Scores, baselines and optional coverage are fractions. Report gains are signed and independently rounded. The reader checks structure and arithmetic consistency. Source review is still necessary. Keep unpublished files outside the repository and the portal's static assets.
+
+The optional `archive` extends the original report with entries covering vision, language, sequences, context, methods and data quality. Each record has a unique `id`, a phase or study label, title, category, status, summary, method, limitation, source and up to eight labelled metrics. See `findingsModel.js` for accepted values. Counts describe entries, which can share data. For the original comparison tables, outcomes reflect the direction of the recorded difference against each named control. A positive difference does not establish statistical significance.
+
+## Photograph a sign
+
+**Photo** accepts a camera image or a JPEG, PNG or WebP file. Crop and rotate locally. The baseline compares a thresholded, centred ink pattern with 24 Noto illustrations using cosine similarity on a normalised grid. Scores below 0.68 for the closest candidate produce no match. This is an illustrative rejection rule, with no claim of calibration. Leave an unfamiliar sign unidentified.
+
+An optional service ranks Hiragana classes using the exported research model. It appears only for a signed-in user with a ready model and a user-selected photograph. Sending requires confirmation of the current crop and a fresh CSRF token. Changing the crop clears consent. The browser sends a re-encoded square JPEG without the original file or metadata. Record the model version when evaluating examples. See [private VPS setup](../../infrastructure/collaboration/RESEARCH.md).
 
 ## Browser regression checks
 
