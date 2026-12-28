@@ -35,9 +35,9 @@ def main():
     for path in args.sqlite:
         from .sqlite_export import export
         graphs.append(dict(export(path, limit=args.limit, search=args.search), category="Local", badge="Excerpt", origin=path.parent.name))
-    graphs.append(builder.reference())
+    graphs = builder.unique_graphs([builder.reference(), *graphs])
     graphs.sort(key=lambda g: ({"Research": 0, "Discovery": 1, "Rosetta": 2, "Reference": 3, "Local": 4}.get(g["category"], 4),
-                               0 if g.get("badge") == "P83–P90" else 1))
+                               {"P91–P98": 0, "P91 + P98": 0, "P83–P90": 1}.get(g.get("badge"), 2)))
     for graph in graphs:
         print(f'{graph["title"]} · {len(graph["nodes"]):,} nodes · {len(graph["edges"]):,} edges')
     builder.write(args.output, graphs)

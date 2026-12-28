@@ -14,7 +14,7 @@ export ATLAS="$PICTOGLYPH_RESEARCH_ROOT/post-submission/atlas-$(date +%Y%m%d-%H%
 mountpoint -q /srv/research &&
 python -B -m pictoglyphml.experiments.pg_evidence_atlas \
   --root "$PICTOGLYPH_RESEARCH_ROOT" --discover --output "$ATLAS" &&
-explorer.exe "$(wslpath -w "$ATLAS")"
+wslpath -w "$ATLAS"
 ```
 
 Open the HTML in a browser. Each build needs a fresh filename in an existing directory. If the P58 SigLA cache is missing, omit `--discover`. To explore just the bundled translation-key catalogue, supply only `--output`.
@@ -29,7 +29,7 @@ Pick a graph in the sidebar. Drag to orbit, zoom with the wheel or buttons, and 
 
 | Option | What it reads |
 | --- | --- |
-| `--root DIR` | Looks under `DIR/post-submission` for P75–P82 and P83–P90 evidence graphs, older graph JSON exports and Rosetta summaries. It checks completed research graphs against their saved plans and checksummed results. Check the terminal for skipped sources and rebuild after active runs finish. |
+| `--root DIR` | Looks under `DIR/post-submission` for P75–P82, P83–P90 and P91–P98 evidence graphs, older graph JSON exports and Rosetta summaries. It checks completed research graphs against their saved plans and checksummed results. Check the terminal for skipped sources and rebuild after active runs finish. |
 | `--discover` | Uses the pinned `discovery-cache-v1/sigla-corpus.json` under `post-submission` for an offline CPU search. It freezes candidate pairs before checking validation. Recurrence alone cannot determine meaning. |
 | `--include FILE` | Adds a graph JSON file or completed Rosetta `summary.json` explicitly. Rosetta views use saved P28 section overlaps and P29 contextual neighbours. Repeat the flag for more files. |
 | `--sqlite FILE` | Adds a read-only excerpt of a stable PictoGlyph `knowledge-graph.sqlite3` export. Use `--search "Rosetta Stone"` to start at matching nodes and `--limit 1200` to cap links per excerpt. The allowed range is 1–10,000. Both incoming and outgoing links are followed. Active WAL or journal files block export. |
@@ -45,7 +45,9 @@ A graph JSON needs unique string node IDs, labels and types. Each edge needs a s
 3. Freeze a proposed rule before testing on fresh objects. Keep validation evidence out of training labels and features. Record failed replications alongside successful ones.
 4. For compatible specialist training, the existing training workflow supports a checked parent checkpoint and explicitly reviewed training feedback. A new run must opt in. Building or browsing the atlas never trains a model.
 
-See the [P91–P98 proposal](research-plan.md) for a wider search and a controlled way to measure whether reusing old evidence helps.
+Paste the Windows path printed by wslpath into File Explorer. This also works when launching explorer.exe from WSL is unavailable.
+
+See the [P91–P98 studies](../pg_pattern_research/README.md) for a wider search and a controlled way to measure whether reusing old evidence helps.
 
 ## Maintenance
 

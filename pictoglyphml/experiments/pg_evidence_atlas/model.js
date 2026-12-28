@@ -58,10 +58,18 @@ const phases = {
   P88: "Scribal hands",
   P89: "Item markers",
   P90: "Blind search",
+  P91: "Recurring sequences",
+  P92: "Boundaries",
+  P93: "Substitutions",
+  P94: "Metadata and prediction",
+  P95: "Amounts and markers",
+  P96: "Transfer controls",
+  P97: "Learning and forgetting",
+  P98: "Replication",
 };
 function shortLabel(n) {
   if (n.type === "pattern" && typeof n.catalogue === "string" && n.catalogue)
-    return n.catalogue.startsWith("fraction") ? n.label : n.catalogue.replace(" → ", "-");
+    return n.catalogue.startsWith("fraction") ? n.label : n.catalogue.replaceAll(" → ", "-");
   if (n.type === "object") return n.label.replace(/^[a-z-]+:/, "");
   if (n.type === "audit")
     return n.label

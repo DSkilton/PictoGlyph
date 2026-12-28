@@ -7,7 +7,7 @@ import re
 
 HERE = Path(__file__).parent
 LIMIT = 24 * 1024 * 1024
-TITLES = {"P75": "Sign hypotheses", "P83": "Linear A accounts"}
+TITLES = {"P75": "Sign hypotheses", "P83": "Linear A accounts", "P91": "Pattern discovery"}
 
 
 def encode(data):
@@ -60,22 +60,27 @@ def _evidence(path, data):
     code = plan["phases"][0]
     if not isinstance(code, str) or code not in TITLES or not data.get("plan_sha256"):
         raise ValueError("Unrecognised study plan")
-    if code == "P83":
+    if code == "P91":
+        from ..pg_pattern_research import study, graph as module
+    elif code == "P83":
         from ..pg_accounting_research import study
     else:
         from ..pg_hypothesis_research import study
-    if plan["phases"] != list(study.PHASES) or plan["arms"] != list(study.ARMS):
+    if code == "P91":
+        study.check_plan(plan)
+    elif plan["phases"] != list(study.PHASES) or plan["arms"] != list(study.ARMS):
         raise ValueError("Expected the complete paired study design")
     results = saved(folder, plan)
     total = len(plan["phases"]) * len(plan["arms"])
     if len(results) != total:
         raise ValueError(f"Still running or incomplete ({len(results)}/{total})")
     expected = (folder / "plan.sha256").read_text().strip()
-    module = accounts if code == "P83" else hypotheses
+    if code != "P91":
+        module = accounts if code == "P83" else hypotheses
     graph, _, _ = module.build(folder, results, expected)
     if graph != data:
         raise ValueError("Evidence graph differs from the checksummed study outputs")
-    tag = code + "–" + plan["phases"][-1]
+    tag = code + (" + " if len(plan["phases"]) == 2 else "–") + plan["phases"][-1]
     device = "CPU" if plan["public_only"] else "GPU"
     name = folder.name if folder.name.startswith("p") else tag
     credits = sorted({v["credit"] for v in plan.get("sources", {}).values() if isinstance(v, dict) and v.get("credit")})
@@ -129,7 +134,7 @@ def series(root):
                     yield directory / name
 
 
-def build(graphs):
+def unique_graphs(graphs):
     unique, seen = [], set()
     for graph in graphs:
         validate(graph)
@@ -139,6 +144,11 @@ def build(graphs):
             unique.append(graph)
     if not unique:
         raise ValueError("No graphs supplied")
+    return unique
+
+
+def build(graphs):
+    unique = unique_graphs(graphs)
     shell = (HERE / "index.html").read_text(encoding="utf-8")
     style = (HERE / "style.css").read_text(encoding="utf-8")
     javascript = "\n".join((HERE / f"{name}.js").read_text(encoding="utf-8") for name in ("model", "space", "app"))
