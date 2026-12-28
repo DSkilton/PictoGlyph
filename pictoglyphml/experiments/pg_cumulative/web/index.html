@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>PictoGlyph · Knowledge atlas</title><style>/*STYLE*/</style></head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="#72f2cf" stroke-width="1.7" stroke-linejoin="round"><path d="M21 3 39 13v18L22 41 5 31V13Z M5 13 17 7l5 4 6-3 11 5-17 10z M22 41V23M13 36V26l9 5 9-5v10"/></g><circle cx="22" cy="14" r="3" fill="#72f2cf"/></svg><span>PictoGlyph<small>Knowledge atlas</small></span></div>
+<button id="menu" aria-label="Open filters">☰</button>
+<div class="finder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6"/></svg><input type="search" id="search" placeholder="Search signs, words, places and studies" aria-label="Search this view" autocomplete="off" spellcheck="false"><kbd>/</kbd></div>
+<div class="toggle"><button id="space">Graph</button><button id="list">Records</button></div>
+<button id="about" title="About the data" aria-label="About the data">ⓘ</button></header>
+<aside id="rail">
+<div id="nav"><div class="eyebrow">Explore by <button id="hideMenu" aria-label="Close filters">×</button></div>
+<select id="facet" aria-label="Metadata category"></select>
+<div id="chips"></div>
+<button id="witness" hidden></button>
+<input id="narrow" type="search" aria-label="Find a group" placeholder="Filter groups">
+<button id="all">All groups</button></div>
+<div id="groups"></div>
+<div class="foot"><span class="dot"></span> Local snapshot <button id="clear">Clear filters</button></div>
+</aside>
+<div id="veil"></div>
+<main id="stage">
+<canvas id="map" tabindex="0" aria-label="3D network. Drag to rotate, scroll or pinch to zoom. Select a circle to filter or inspect. Use Records to browse with a keyboard."></canvas>
+<div id="heading"><div><div id="sub" class="eyebrow"></div><h1 id="title"></h1><div id="facts"></div></div><div id="actions"><button id="back" title="Go back">← Back</button><button id="reset" title="Restore the opening view">↺ Reset view</button></div></div>
+<section id="rows" hidden><div id="results"></div><div id="pages"></div></section>
+<div id="tools"><button id="play" aria-label="Auto rotate" title="Rotate">▷</button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="fit" aria-label="Fit graph" title="Fit graph">⛶</button></div>
+<div id="legend"></div><div id="tip" hidden></div>
+</main>
+<aside id="detail" hidden><div id="inspect"></div></aside>
+<dialog id="guide"><button id="closeInfo" aria-label="Close information">×</button><small>PICTOGLYPH / LOCAL RESEARCH</small><h2>Reading the atlas</h2>
+<p>Each labelled cluster represents a metadata group. Its dots sample real records. Dotted spokes show group membership. Open a dot for its recorded links. Positions in space are for navigation and carry no historical meaning.</p>
+<p>Choose a writing system and then another filter to narrow the selection. Search covers the current selection. Records lists every match. Opening a record reveals neighbours across the whole graph, including outside the filters.</p>
+<p>Use <b>Signs on matching objects</b> to list the distinct signs on the filtered objects, ranked by the number of those objects that contain them. This uses explicit contains_sign links in the six corpus panels. Select a sign to see the matching objects first. That context describes a witness to the sign, without establishing origin. Solid lines between groups indicate at least one link between records in the groups.</p>
+<p>A catalogue number is a reference. A transliterated word can contain several signs. Unicode characters may appear as empty boxes if the relevant font is missing. One sign can have more than one representation. Counts include separate catalogue and character records.</p>
+<p>Missing language or site information stays unknown. A shared form or a frequent neighbour cannot establish meaning or descent. Test material is excluded from the study pipeline. This private research index is separate from training.</p>
+<h3>Contents and provenance</h3><div id="coverage"></div>
+<details><summary>Import manifest</summary><pre id="manifest"></pre></details></dialog>
+<script type="application/json" id="info">/*INFO*/</script>
+<script type="application/json" id="payload">/*GRAPH*/</script>
+<script>/*APP*/</script></body></html>
