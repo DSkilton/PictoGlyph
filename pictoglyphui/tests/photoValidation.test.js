@@ -77,6 +77,7 @@ test('comparison sends only JPEGs, paces both methods, and cancels on a service 
     assert.ok(delay.mock.calls[0].arguments[1]>=2000);
     assert.deepEqual(progress,[1,2]);
     assert.deepEqual(calls,[[payload,signal],[payload,signal]]);
+    assert.equal(data.renderer,'browser');
     assert.equal(data.fit.first,1);
     let sent=0;
     service.recognise=async()=>{sent++;throw Object.assign(new Error('Limit'),{status:429});};

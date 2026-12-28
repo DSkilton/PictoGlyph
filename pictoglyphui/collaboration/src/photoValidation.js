@@ -66,6 +66,7 @@ export function checkedResults(data) {
     const pairs=items.filter(r=>r.label && !r.fit.error && !r.centre.error);
     return {
         source:'hiragana-v1-approved', partition:'validation', version:data.version, classes:data.classes,
+        renderer:['browser','pillow'].includes(data.renderer)?data.renderer:'unspecified',
         procedure:'Whole sign and centre crop. Each uses a 384 px JPEG. Totals include errors and unlabelled records.',
         attempted:items.length, fit:stats('fit'), centre:stats('centre'), paired:pairs.length,
         changedFirstChoice:pairs.filter(r=>r.fit.candidates[0].label!==r.centre.candidates[0].label).length,
@@ -119,5 +120,5 @@ export async function runComparison(pack,model,service,signal,progress) {
         } finally {image.close();}
         items.push(record);
     }
-    return checkedResults({version:model.version,classes:model.classes,source:'hiragana-v1-approved',partition:'validation',items});
+    return checkedResults({renderer:'browser',version:model.version,classes:model.classes,source:'hiragana-v1-approved',partition:'validation',items});
 }

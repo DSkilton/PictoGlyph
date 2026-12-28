@@ -46,6 +46,8 @@ function Results({report,pack,trySample,origin,model,disabled}) {
                 <button onClick={()=>save(report)}><Download size={16}/>Save results</button>
             </div>
             <p>Hiragana · {report.classes} classes · {report.version}</p>
+            {report.renderer==='pillow' && <p>These fixed manuscript crops were prepared on the research PC with Pillow. Browser resizing and JPEG encoding can give different rankings.</p>}
+            {report.renderer==='browser' && <p>The browser prepared both crops as 384 × 384 JPEGs.</p>}
             {model && model.version!==report.version && <p className="pv-note">This result uses a different model version from the connected service.</p>}
             <table aria-label="First choice and shortlist matches by crop">
                 <thead><tr><th>Crop</th><th>First choice</th><th>In top three</th><th>Errors</th></tr></thead>
@@ -158,6 +160,6 @@ export default function PhotoValidation({model,service,state,setState,trySample,
             {error&&<p className="error" role="alert">{error}</p>}
             {!pack&&!state.report&&saved===false&&<p className="error">The published comparison could not be verified.</p>}
         </section>
-        {report&&<Results {...{report,pack,trySample,origin,model}} disabled={!!busy}/>}
+        {report&&<Results {...{report,pack,trySample,origin,model}} disabled={!!busy||!available}/>}
     </div>;
 }
