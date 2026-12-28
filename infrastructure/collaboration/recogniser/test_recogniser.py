@@ -53,6 +53,8 @@ class RecogniserTests(unittest.TestCase):
             metadata = client.get('/model').json()
             self.assertEqual(metadata['classes'],3)
             self.assertTrue(metadata['ready'])
+            self.assertEqual(metadata['labels'],self.info['labels'])
+            self.assertNotIn('checkpointSha256',metadata)
             response = client.post('/predict',content=image,headers={'Content-Type':'image/jpeg'})
             self.assertEqual(response.status_code,200)
             self.assertEqual(response.headers['Cache-Control'],'no-store')

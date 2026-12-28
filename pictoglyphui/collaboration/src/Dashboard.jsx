@@ -102,7 +102,7 @@ export default function Dashboard({collection,client,demo,reviewer,go,browse,onO
         <div className="pg-heading"><div><h2>Research dashboard</h2>
             <p>{demo ? 'Explore the sample collection and try a research task.' : collection.page?.nextAfterId ?
                 'Overview of ' + rows.length + ' loaded observations. Open the catalogue to load more.' : 'Your published collection and research activity.'}</p></div>
-            <div className="row"><button onClick={() => go('photo')}><Camera size={18}/>Try a photo</button>
+            <div className="row"><button onClick={() => go('photo')}><Camera size={18}/>{demo?'Try a photo':'Open Photo Lab'}</button>
                 <button className="portal-primary" onClick={() => browse({})}>Browse catalogue <ArrowRight size={17}/></button></div>
         </div>
         <button className="pg-study-link" onClick={() => go('findings')}>

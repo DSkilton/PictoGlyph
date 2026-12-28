@@ -1,3 +1,9 @@
+export const centreCrop = Object.freeze({x:0,y:0,turn:0,zoom:100});
+
+export function fitImage({width,height}) {
+    return {...centreCrop, zoom:100*Math.min(width,height)/Math.max(width,height)};
+}
+
 const size = 96;
 const grid = 24;
 
@@ -112,8 +118,10 @@ export function jpegCrop(canvas) {
 export function validatePrediction(model,data) {
     if (!data || data.version!==model.version || data.model!==model.model || data.script!==model.script ||
         !Array.isArray(data.candidates) || data.candidates.length!==3 ||
+        new Set(data.candidates.map(row=>row?.label)).size!==3 ||
+        (model.labels && data.candidates.some(row=>!model.labels.includes(row?.label))) ||
         !data.candidates.every((row,i) => typeof row?.label==='string' && row.label.length>0 && row.label.length<=96 &&
             Number.isFinite(row.score) && row.score>=0 && row.score<=1 && (!i || row.score<=data.candidates[i-1].score)))
         throw new Error('The model response changed. Reopen Photo and check the model version.');
-    return data.candidates;
+    return data.candidates.map(({label,score})=>({label,score}));
 }

@@ -126,7 +126,7 @@ function Method({study}) {
     </>;
 }
 
-export default function Findings({finding,open,report:pack,setReport,load}) {
+export default function Findings({finding,open,report:pack,setReport,load,tryPhoto}) {
     const [search,setSearch] = useState('');
     const [filter,setFilter] = useState('all');
     const [topic,setTopic] = useState('all');
@@ -152,7 +152,7 @@ export default function Findings({finding,open,report:pack,setReport,load}) {
     const back = <button className="pg-link rf-back" onClick={() => open(null)}><ArrowLeft size={17}/>All research findings</button>;
     return <div className="rf">
         {message && !pack && <div className="rf-caveat"><span role="alert">{message}</span><button onClick={()=>setReport(undefined)}>Retry</button></div>}
-        {selected ? <>{back}<FindingPage row={selected} pack={pack} open={open}/></> : study ? <>
+        {selected ? <>{back}<FindingPage row={selected} pack={pack} open={open} tryPhoto={tryPhoto}/></> : study ? <>
             {back}
             {!pack ? <><Method study={study}/><ReportPicker setReport={setReport}/></> :
                 finding==='P75' ? <KuRoStudy pack={pack} query={search}/> : <Experiment study={pack.studies.find(row => row.id===finding)} report={pack.studyReport}/>}
