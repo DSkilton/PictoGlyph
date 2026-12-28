@@ -51,6 +51,14 @@ The interactive sample has 24 fictional observations, 4 scripts and 13 sites. At
 
 The sign illustrations are rendered glyphs from Noto Sans Egyptian Hieroglyphs, Linear B, Cuneiform and Phoenician. The SIL Open Font License and credits are in public/assets/signs/NOTICE.txt. These are illustrations, with invented catalogue descriptions, dates and associations. The atlas uses a clipped and simplified selection of [Natural Earth 1:50m land, lakes and rivers](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson) for modern geographical context. All assets are served locally.
 
+## Research findings
+
+Open **Research findings** in the academic navigation or select the featured KU-RO study on the dashboard. The public build includes the eight study methods and a labelled fictional arithmetic example. Use **Open findings file** to read a PictoGlyph P75–P82 JSON report on this device. The report stays in the mounted workspace, including while browsing the catalogue. Closing the report, reloading, signing out or exiting the sample clears the imported data. The viewer makes no research API requests or database changes.
+
+Search by study code, script, tablet or entry. Select a tablet face to see the counted entries and written total. A grouping switch changes only the marked rows. The original validation figures stay fixed and changing tablets restores the original grouping. Blocked comparisons have no score. Other results show the method alongside its own control, sample size, signed change, limitations and sources. Changes in rates use percentage points. AUC and average precision stay on their original scale.
+
+Report schema version 1 expects `studyReport`, `kuRoSummary`, `kuRoCases` and `studies`. See `tests/findingsFixture.js` for a complete synthetic example. Amounts are integer quarter units. Scores, baselines and optional coverage are fractions. Report gains are signed and independently rounded. The reader checks structure and arithmetic consistency. Source review is still necessary. Keep unpublished files outside the repository and the portal's static assets.
+
 ## Browser regression checks
 
 From pictoglyphui, run the following after npm ci. Set CHROMIUM_PATH to use an installed Chromium executable instead of the Playwright download.
@@ -62,4 +70,4 @@ npx playwright install chromium
 npm run test:collaboration:browser
 ```
 
-Browser checks run against the built portal with the gateway content security policy and simulated academic API responses. They cover the sample, mobile navigation, sign comparison, atlas, graph, draft and review workflows, role visibility and release-pinned pagination. Separately verify the actual academic account and publication release on staging.
+Browser checks run against the built portal with the gateway content security policy and simulated academic API responses. They cover local report loading and clearing, the sample, mobile navigation, sign comparison, atlas, graph, draft and review workflows, role visibility and release-pinned pagination. Separately verify the actual academic account and publication release on staging.

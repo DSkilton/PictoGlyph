@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, CircleDashed, ClipboardCheck, Image, Layers, MapPin, NotebookPen, ScrollText} from 'lucide-react';
+import {ArrowRight, ArrowUpRight, BookOpenCheck, ChevronLeft, ChevronRight, CircleDashed, ClipboardCheck, Image, Layers, MapPin, NotebookPen, ScrollText} from 'lucide-react';
 import {groupByField, metadata} from './collection.js';
 import {SignCard, Loading} from './Catalogue.jsx';
 import {land, rivers} from './atlasGeometry.js';
@@ -104,6 +104,11 @@ export default function Dashboard({collection,client,demo,reviewer,go,browse,onO
                 'Overview of ' + rows.length + ' loaded observations. Open the catalogue to load more.' : 'Your published collection and research activity.'}</p></div>
             <button className="portal-primary" onClick={() => browse({})}>Browse catalogue <ArrowRight size={17}/></button>
         </div>
+        <button className="pg-study-link" onClick={() => go('findings','P75')}>
+            <span><BookOpenCheck size={19}/> Featured study</span>
+            <strong>Do the KU-RO totals balance?</strong>
+            <span>Linear A · P75 <ArrowRight size={18}/></span>
+        </button>
         <Loading collection={collection}/>
         {rows.length>0 && <Overview {...{rows,browse}}/>}
         <div className="pg-board">
