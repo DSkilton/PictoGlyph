@@ -22,6 +22,7 @@ Start with the [local service contract and disposable database check](SERVICE-CO
 | Train the local image index and retain predictions | [FastAPI setup](pictoglyphml/service/README.md) and [Java prediction history](pictoglyphapi/LANGUAGE.md) |
 | Investigate a candidate | [Evidence paths](pictoglyphapi/AGENT.md), [context review](pictoglyphapi/CONTEXT.md) and [language discovery](pictoglyphml/research/discovery.md) |
 | Compare model behaviour | [Handwritten characters](pictoglyphml/experiments/pg_baselines/README.md) and [attention for missing signs](pictoglyphml/experiments/attention_pilot.md) |
+| Compare attention heads, script specialists and expert routing | [P140–P147 experiments and pilot results](pictoglyphml/experiments/pg_experts/README.md) |
 
 ## Project Details
 - **Java (Spring Boot)** – core API, domain model, ingestion, source profiles, dataset validation, and ML job orchestration
