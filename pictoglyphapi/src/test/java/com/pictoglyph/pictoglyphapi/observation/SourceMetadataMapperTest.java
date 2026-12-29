@@ -2,6 +2,8 @@ package com.pictoglyph.pictoglyphapi.observation;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import java.util.HashMap;
+import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SourceMetadataMapperTest {
@@ -27,5 +29,21 @@ class SourceMetadataMapperTest {
         var result = strategy.map(2, "indus-lipi", context, mapper.createObjectNode());
         assertEquals(1, result.size());
         assertEquals("script", result.get(0).path("field").asText());
+    }
+
+    @Test
+    void discoveryDateAndCurrentInstitutionAreSeparateFromObjectDateAndRecordingInstitution() {
+        var raw = mapper.createObjectNode().put("objectDate", "ca. 1400 BCE").put("repository", "Recording archive");
+        var context = mapper.createObjectNode().put("discovery_date", "1898").put("current_institution", "Current museum");
+        var result = strategy.map(42, "met-openaccess-metadata", context, raw);
+        var values = new HashMap<String, String>();
+        result.forEach(field -> values.put(field.path("field").asText(), field.path("value").asText()));
+        assertEquals(Map.of("source_date_text", "ca. 1400 BCE", "recording_institution", "Recording archive",
+                "discovery_date", "1898", "current_institution", "Current museum"), values);
+
+        context.put("discovery_date", "unknown").putNull("current_institution");
+        var legacy = strategy.map(42, "met-openaccess-metadata", context, raw);
+        assertEquals(2, legacy.size());
+        legacy.forEach(field -> assertTrue(field.path("evidence").asText().contains("/raw_record/")));
     }
 }
