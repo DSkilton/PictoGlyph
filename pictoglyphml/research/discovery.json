@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "families": "https://universaldependencies.org/languages.html",
+    "alphabets": "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-7/",
+    "arabic": "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-9/",
+    "abjad": "https://www.w3.org/International/questions/qa-scripts.en.html",
+    "bangla": "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-12/",
+    "bangla-layout": "https://www.w3.org/TR/2024/DNOTE-beng-lreq-20240709/",
+    "east-asia": "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-18/",
+    "chinese-layout": "https://www.w3.org/TR/clreq/",
+    "japanese-layout": "https://www.w3.org/TR/jlreq/",
+    "vindolanda": "https://romaninscriptionsofbritain.org/inscriptions/TabVindol291",
+    "ancient-scripts": "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-11/",
+    "hieratic": "https://www.ucl.ac.uk/museums-static/digitalegypt/writing/hieratic.html",
+    "demotic": "https://www.ucl.ac.uk/museums-static/digitalegypt/writing/demotic.html",
+    "maya-reading": "https://maya.nmai.si.edu/calendar/reading-calendar-glyphs",
+    "maya-archive": "https://classicmayan.ulb.uni-bonn.de/",
+    "maya-period": "https://www.metmuseum.org/toah/ht/05/caa"
+  },
+  "languages": {
+    "bangla": {"name": "Bengali / Bangla", "family": "Indo-European (Indic)", "source": "families"},
+    "arabic": {"name": "Arabic", "family": "Afro-Asiatic (Semitic)", "source": "families"},
+    "greek": {"name": "Modern Greek", "family": "Indo-European (Greek)", "source": "families"},
+    "mandarin": {"name": "Mandarin Chinese", "family": "Sino-Tibetan (Chinese)", "source": "families"},
+    "japanese": {"name": "Japanese", "family": "Japonic", "source": "families"},
+    "coptic": {"name": "Coptic", "family": "Afro-Asiatic (Egyptian)", "source": "families"},
+    "latin": {"name": "Latin", "family": "Indo-European (Italic)", "source": "families"},
+    "egyptian": {"name": "Ancient Egyptian", "family": "Afro-Asiatic (Egyptian)", "source": "families"},
+    "demotic-egyptian": {"name": "Demotic Egyptian", "family": "Afro-Asiatic (Egyptian)", "source": "families"},
+    "classic-mayan": {"name": "Classic Mayan (proposed)", "family": "Mayan", "source": "maya-reading"},
+    "akkadian": {"name": "Akkadian", "family": "Afro-Asiatic (Semitic)", "source": "families"}
+  },
+  "scripts": {
+    "bengali": {"name": "Bengali / Bangla", "family": "Brahmic", "type": "abugida", "direction": "ltr"},
+    "arabic": {"name": "Arabic", "family": "Arabic", "type": "abjad", "direction": "rtl"},
+    "greek": {"name": "Greek", "family": "Greek", "type": "alphabetic", "direction": "ltr"},
+    "han": {"name": "Han characters", "family": "Han", "type": "logographic", "direction": "ltr-or-vertical"},
+    "hiragana": {"name": "Hiragana", "family": "Kana", "type": "syllabic", "direction": "ltr-or-vertical"},
+    "katakana": {"name": "Katakana", "family": "Kana", "type": "syllabic", "direction": "ltr-or-vertical"},
+    "coptic": {"name": "Coptic alphabet", "family": "Greek-derived", "type": "alphabetic", "direction": "ltr"},
+    "latin": {"name": "Latin", "family": "Latin", "type": "alphabetic", "direction": "ltr"},
+    "egyptian-hieroglyphic": {"name": "Egyptian hieroglyphs", "family": "Egyptian", "type": "mixed", "direction": "variable"},
+    "egyptian-hieratic": {"name": "Hieratic", "family": "Egyptian cursive", "type": "mixed", "direction": "rtl"},
+    "demotic": {"name": "Demotic", "family": "Egyptian cursive", "type": "mixed", "direction": "rtl"},
+    "maya": {"name": "Maya glyphs", "family": "Maya", "type": "logosyllabic", "direction": "paired-columns"},
+    "cuneiform": {"name": "Sumero-Akkadian cuneiform", "family": "Mesopotamian cuneiform", "type": "logosyllabic", "direction": "ltr"}
+  },
+  "candidates": [
+    {
+      "group": "modern-control", "language": "bangla", "script": "bengali",
+      "region": "Bangladesh and West Bengal, India", "sample_years": [2000, 2025],
+      "evidence_status": "reference", "confidence": "medium", "sources": ["bangla", "bangla-layout"],
+      "note": "Keep a consonant cluster and its dependent vowel signs together. A vowel can appear on both sides of the cluster. Check the source language because Assamese also uses this script."
+    },
+    {
+      "group": "modern-control", "language": "arabic", "script": "arabic",
+      "region": "Egypt", "sample_years": [2000, 2025],
+      "evidence_status": "reference", "confidence": "medium", "sources": ["arabic", "abjad"],
+      "note": "Compare joined letters in context. Record position and the presence of short-vowel marks, and retain the original order of embedded numerals."
+    },
+    {
+      "group": "modern-control", "language": "greek", "script": "greek",
+      "region": "Greece", "sample_years": [2000, 2025],
+      "evidence_status": "reference", "confidence": "medium", "sources": ["alphabets"],
+      "note": "Use modern printed Greek as an alphabetic control. Record case and accents when comparing a shape shared with Coptic."
+    },
+    {
+      "group": "modern-control", "language": "mandarin", "script": "han",
+      "region": "Mainland China", "sample_years": [2000, 2025],
+      "evidence_status": "reference", "confidence": "medium", "sources": ["east-asia", "chinese-layout"],
+      "note": "Select Hanzi from texts with independently documented Mandarin context. Record regional glyph forms. An isolated Han character cannot establish a spoken variety."
+    },
+    {
+      "group": "modern-control", "language": "japanese", "script": "han",
+      "region": "Japan", "sample_years": [2000, 2025],
+      "evidence_status": "reference", "confidence": "medium", "sources": ["east-asia", "japanese-layout"],
+      "note": "Record the Kanji component of mixed Japanese writing. Compare shared Han forms with Hanzi while preserving each source's reading and surrounding kana."
+    },
+    {
+      "group": "modern-control", "language": "japanese", "script": "hiragana",
+      "region": "Japan", "sample_years": [2000, 2025],
+      "evidence_status": "reference", "confidence": "medium", "sources": ["east-asia", "japanese-layout"],
+      "note": "Use Hiragana particles and endings as a phonetic comparison within mixed Japanese text. Preserve small kana and combining marks."
+    },
+    {
+      "group": "modern-control", "language": "japanese", "script": "katakana",
+      "region": "Japan", "sample_years": [2000, 2025],
+      "evidence_status": "reference", "confidence": "medium", "sources": ["east-asia", "japanese-layout"],
+      "note": "Compare Katakana and Hiragana with matching sound values. Record emphasis or loanword use only when the surrounding text supports it."
+    },
+    {
+      "group": "historical-control", "language": "coptic", "script": "coptic",
+      "region": "Egypt", "sample_years": [301, 1000],
+      "evidence_status": "reference", "confidence": "medium", "sources": ["alphabets", "demotic"],
+      "note": "Coptic uses a Greek-based alphabet with additional letters from Demotic. Retain dialect and supralinear marks where documented. Check legacy encodings that assign Greek code points to Coptic forms."
+    },
+    {
+      "group": "historical-control", "language": "latin", "script": "latin",
+      "region": "Vindolanda, Roman Britain", "sample_years": [97, 105],
+      "evidence_status": "reference", "confidence": "medium", "sources": ["alphabets", "vindolanda"],
+      "note": "Use the dated letter on tablet 291 to compare handwriting. Retain the editorial record of the second hand and distinguish supplied letters from visible marks."
+    },
+    {
+      "group": "ancient-target", "language": "egyptian", "script": "egyptian-hieroglyphic",
+      "region": "Egypt", "sample_years": [-2000, -1700],
+      "evidence_status": "reference", "confidence": "medium", "sources": ["ancient-scripts", "hieratic"],
+      "note": "Compare this window with Middle Hieratic. Pictorial forms can represent sounds, words or classifiers. Preserve sign grouping and record the direction from the inscription."
+    },
+    {
+      "group": "ancient-target", "language": "egyptian", "script": "egyptian-hieratic",
+      "region": "Lahun, Egypt", "sample_years": [-2000, -1700],
+      "evidence_status": "reference", "confidence": "medium", "sources": ["hieratic", "demotic", "ancient-scripts"],
+      "note": "Use Middle Hieratic accounts and letters as cursive specimens. Record the manuscript and hand. A hieroglyphic transcription alone loses the brush forms."
+    },
+    {
+      "group": "ancient-target", "language": "demotic-egyptian", "script": "demotic",
+      "region": "Egypt", "sample_years": [-650, 450],
+      "evidence_status": "reference", "confidence": "medium", "sources": ["demotic", "ancient-scripts"],
+      "note": "Track the language stage separately from the cursive script. Retain date and document type to compare changes in sign joining across the period."
+    },
+    {
+      "group": "ancient-target", "language": "classic-mayan", "script": "maya",
+      "region": "Maya lowlands, including Guatemala", "sample_years": [250, 900],
+      "evidence_status": "hypothesis", "confidence": "low", "sources": ["maya-reading", "maya-period", "maya-archive"],
+      "note": "Classic Mayan is a provisional language label. Several Mayan languages are represented. Require an inscription-specific reading before linking a language. Record the block and its position within paired columns."
+    },
+    {
+      "group": "ancient-target", "language": "akkadian", "script": "cuneiform",
+      "region": "Babylonia, Mesopotamia", "sample_years": [-2004, -1595],
+      "evidence_status": "reference", "confidence": "medium", "sources": ["ancient-scripts"],
+      "note": "Restrict the candidate to Old Babylonian Akkadian. The same cuneiform tradition served several languages, including Sumerian. Record sign function and the edition's language evidence separately."
+    }
+  ]
+}
