@@ -56,10 +56,38 @@ public class GptMappingFallbackService {
 
 		if (suggestions == null || suggestions.isEmpty()) {
 			LOGGER.info("GPT mapping fallback completed: suggested=0, accepted=0");
-			PROVENANCE_LOGGER.info("event=source_mapping_gpt_fallback_completed suggested=0 accepted=0 status=PROPOSED");
+			PROVENANCE_LOGGER.info("event=source_mapping_gpt_fallback_completed suggested=0 accepted=0 status=PENDING_REVIEW");
 			return deterministicMatches;
 		}
 
+		Filtered result = filter(suggestions, discoveredFields, sampleItems, deterministicMatches);
+		PROVENANCE_LOGGER.info("event=source_mapping_gpt_fallback_completed suggested={} accepted={} rejected={} status=PENDING_REVIEW",
+				suggestions.size(), result.accepted(), suggestions.size() - result.accepted());
+		return result.matches();
+	}
+
+	public record Review(String sourceName, String status, String model, String promptVersion, int sampledItemCount,
+						 int discoveredFieldCount, int accepted, int rejected, List<FieldMatch> candidates) { }
+
+	public boolean reviewAvailable() {
+		return advisor.available();
+	}
+
+	public Review review(String sourceName, Set<String> fields, List<JsonNode> items) {
+		GptMappingAdvisor.Advice advice = advisor.assess("inline sample", fields);
+		List<FieldMatch> candidates = List.copyOf(filter(advice.suggestions(), fields, items, Map.of()).matches().values());
+		int rejected = advice.rejected() + advice.suggestions().size() - candidates.size();
+		Review review = new Review(sourceName, "PENDING_REVIEW", advice.model(), advice.promptVersion(), items.size(),
+				fields.size(), candidates.size(), rejected, candidates);
+		PROVENANCE_LOGGER.info("event=gpt_mapping_review model={} promptVersion={} sampled={} fields={} accepted={} rejected={} status={}",
+				review.model(), review.promptVersion(), items.size(), fields.size(), review.accepted(), rejected, review.status());
+		return review;
+	}
+
+	private record Filtered(Map<SourceMappingTarget, FieldMatch> matches, int accepted) { }
+
+	private Filtered filter(List<GptFieldSuggestion> suggestions, Set<String> discoveredFields, List<JsonNode> sampleItems,
+			Map<SourceMappingTarget, FieldMatch> deterministicMatches) {
 		Map<SourceMappingTarget, FieldMatch> combined = new EnumMap<>(SourceMappingTarget.class);
 		if (deterministicMatches != null) {
 			combined.putAll(deterministicMatches);
@@ -84,7 +112,7 @@ public class GptMappingFallbackService {
 
 				if (!assessment.eligibleForAutomaticMapping()) {
 					LOGGER.debug("Rejected GPT sign identifier candidate: classification={}", assessment.role());
-					PROVENANCE_LOGGER.info("event=source_mapping_identifier_candidate_rejected strategy=GPT classification={} status=PROPOSED", assessment.role());
+					PROVENANCE_LOGGER.info("event=source_mapping_identifier_candidate_rejected strategy=GPT classification={} status=PENDING_REVIEW", assessment.role());
 
 					continue;
 				}
@@ -105,9 +133,7 @@ public class GptMappingFallbackService {
 			accepted++;
 		}
 
-		LOGGER.info("GPT mapping fallback completed: suggested={}, accepted={}, rejected={}", suggestions.size(), accepted, suggestions.size() - accepted);
-		PROVENANCE_LOGGER.info("event=source_mapping_gpt_fallback_completed suggested={} accepted={} rejected={} status=PROPOSED", suggestions.size(), accepted, suggestions.size() - accepted);
-		return combined;
+		return new Filtered(combined, accepted);
 	}
 
 	private boolean isMapped(FieldMatch match) {

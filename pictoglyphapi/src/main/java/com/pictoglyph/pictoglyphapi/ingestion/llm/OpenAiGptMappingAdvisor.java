@@ -22,11 +22,18 @@ public class OpenAiGptMappingAdvisor implements GptMappingAdvisor {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(OpenAiGptMappingAdvisor.class);
 
+	private static final String PROMPT_VERSION = "mapping-fields-v1";
+
 	private final OpenAiResponseClient responseClient;
 	private final ObjectMapper objectMapper;
 
 	@Override
-	public List<GptFieldSuggestion> suggest(String sourceName, Set<String> discoveredFields) {
+	public boolean available() {
+		return responseClient.available();
+	}
+
+	@Override
+	public Advice assess(String sourceName, Set<String> discoveredFields) {
 		if (sourceName == null || sourceName.isBlank()) {
 			throw new IllegalArgumentException("Source name is required");
 		}
@@ -88,7 +95,7 @@ public class OpenAiGptMappingAdvisor implements GptMappingAdvisor {
 
 		LOGGER.info("GPT mapping validation completed: accepted={}, rejected={}", accepted.size(), rejectedCount);
 
-		return List.copyOf(accepted);
+		return new Advice(responseClient.model(), PROMPT_VERSION, List.copyOf(accepted), rejectedCount);
 	}
 
 	private GptFieldSuggestion parseSuggestion(JsonNode item, Set<String> discoveredFields) {
