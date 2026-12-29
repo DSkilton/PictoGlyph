@@ -1,0 +1,113 @@
+{
+  "train": 1620,
+  "validation": 540,
+  "supported": 540,
+  "train_classes": 135,
+  "validation_classes": 135,
+  "averaging": "Macro over validation truth classes, undefined scores count as zero. Accuracy includes all rows.",
+  "seed": 17,
+  "test_evaluated": false,
+  "models": {
+    "knn": {
+      "classifier": "KNeighborsClassifier",
+      "parameters": {
+        "algorithm": "auto",
+        "leaf_size": 30,
+        "metric": "cosine",
+        "metric_params": null,
+        "n_jobs": 1,
+        "n_neighbors": 3,
+        "p": 2,
+        "weights": "distance"
+      },
+      "features": 256,
+      "metrics": {
+        "accuracy": 0.29074074074074074,
+        "precision": 0.32512157837321237,
+        "recall": 0.29074074074074074,
+        "f1": 0.2674569852932426
+      }
+    },
+    "svc": {
+      "classifier": "SVC",
+      "parameters": {
+        "C": 1.0,
+        "break_ties": false,
+        "cache_size": 200,
+        "class_weight": null,
+        "coef0": 0.0,
+        "decision_function_shape": "ovr",
+        "degree": 3,
+        "gamma": "scale",
+        "kernel": "rbf",
+        "max_iter": -1,
+        "probability": false,
+        "random_state": 17,
+        "shrinking": true,
+        "tol": 0.001,
+        "verbose": false
+      },
+      "features": 256,
+      "metrics": {
+        "accuracy": 0.42592592592592593,
+        "precision": 0.4762000962000962,
+        "recall": 0.42592592592592593,
+        "f1": 0.4197477008588119
+      }
+    },
+    "forest": {
+      "classifier": "RandomForestClassifier",
+      "parameters": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "class_weight": null,
+        "criterion": "gini",
+        "max_depth": null,
+        "max_features": "sqrt",
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 1,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 100,
+        "n_jobs": 1,
+        "oob_score": false,
+        "random_state": 17,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "features": 256,
+      "metrics": {
+        "accuracy": 0.2814814814814815,
+        "precision": 0.3016666666666667,
+        "recall": 0.2814814814814815,
+        "f1": 0.2695186500742056
+      }
+    }
+  },
+  "release_sha256": "aa699e50c11818dacd98cd829c46b97db409a9d4460818cf6ac546b6d0aea158",
+  "profile": "D1 grayscale-16x16-lanczos-v1 9b2a7369df617f4522011731d30be9177b3e22ba97890b50dbf58c8fad59afae",
+  "vectors_sha256": "6d303c450001667985a798bbb10cf828c7ddcae3ecbd6f2c4bed575511e1e93b",
+  "context_sha256": null,
+  "context": null,
+  "predictions_sha256": "64f9b73fe9def28c7b32b5a5bd049c3c3e7a77aeb25b2db0d93dd49ccfcbfe43",
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "Pillow": "12.1.1",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.17.0",
+    "threadpoolctl": "3.6.0"
+  },
+  "code_sha256": {
+    "__init__.py": "74de75651034756ab565bbc991cb875f784a3f7b68de42f43d3c39528e29e53e",
+    "__main__.py": "85265c43141a9182510bf2af4f2821e491b0b23e0a3696f21729c61c3c0da296",
+    "evaluation.py": "6f44302e9d3a38ed04adbcffbf745770c658773315e17b68adcf73a5cf2c2542",
+    "example.py": "ff31f6258a2bab8099d919bbdc54beeaca9adf32f82f39cc2fc654289aed7f8a",
+    "inputs.py": "ff86e4c00d4ece0c1b4a7e8d03242a93535b2107ef0212e824aef0436d8bda37",
+    "omniglot.py": "ff1f72f3cb7167e55ab1242a6a9bb2433a99344337e859927378d1c68c41479e",
+    "common.py": "c8766f44cb80f238f7d257f371144b087a30cc834aca4e0a26f8f0f1c21ce680"
+  }
+}
