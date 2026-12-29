@@ -46,6 +46,7 @@ public class DateTool implements AgentTool {
 				Evidence.builder()
 						.source(getName())
 						.description(buildDateEvidenceDescription(language))
+						.records(List.of("language:" + language.getId()))
 						.confidence(calculateConfidence(language))
 						.build()
 		);

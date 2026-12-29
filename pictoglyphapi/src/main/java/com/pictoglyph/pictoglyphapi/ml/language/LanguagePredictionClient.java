@@ -67,7 +67,7 @@ public class LanguagePredictionClient {
         return new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Invalid language service response");
     }
 
-    private static boolean valid(Ranking ranking, long symbolId) {
+    public static boolean valid(Ranking ranking, long symbolId) {
         if (ranking == null || ranking.versionId() == null || ranking.versionId() <= 0
                 || ranking.version() == null || ranking.version().isBlank() || ranking.candidates() == null
                 || ranking.candidates().isEmpty() || ranking.candidates().size() > TOP_K) return false;

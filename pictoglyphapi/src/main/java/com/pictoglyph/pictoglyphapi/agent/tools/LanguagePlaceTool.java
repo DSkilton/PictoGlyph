@@ -51,6 +51,7 @@ public class LanguagePlaceTool implements AgentTool {
 				Evidence.builder()
 						.source(getName())
 						.description(buildDescription(languagePlace))
+						.records(List.of("language_place:" + languagePlace.getId()))
 						.confidence(calculateConfidence(languagePlace))
 						.build()
 		);

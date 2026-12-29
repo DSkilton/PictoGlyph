@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ContextAgentTest {
 
 	@Test
-	void investigateShouldCollectEvidenceAndCreateHypothesis() {
+	void investigateShouldKeepBackgroundEvidenceWithoutInventingACandidate() {
 		ContextAgent contextAgent = new ContextAgent(List.of(
 				fakeTool("SymbolSimilarityTool", "Fake symbol similarity evidence", 0.85),
 				fakeTool("LanguageTool", "Fake language evidence", 0.70),
@@ -31,13 +31,13 @@ class ContextAgentTest {
 
 		Hypothesis hypothesis = result.hypotheses().get(0);
 
-		assertThat(hypothesis.supportingEvidence()).hasSize(4);
+		assertThat(hypothesis.supportingEvidence()).isEmpty();
 		assertThat(hypothesis.contradictingEvidence()).isEmpty();
 		assertThat(hypothesis.conclusion())
 				.isEqualTo("Most likely interpretation requires further evidence.");
 
 		assertThat(hypothesis.confidence())
-				.isEqualTo(0.7375);
+				.isZero();
 
 		assertThat(result.evidence())
 				.extracting(Evidence::source)

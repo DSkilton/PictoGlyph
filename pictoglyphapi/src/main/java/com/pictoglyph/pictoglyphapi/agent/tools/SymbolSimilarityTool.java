@@ -8,6 +8,7 @@ import com.pictoglyph.pictoglyphapi.agent.ml.SymbolSimilarityMatch;
 import com.pictoglyph.pictoglyphapi.agent.ml.SymbolSimilarityResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 
@@ -38,8 +39,13 @@ public class SymbolSimilarityTool implements AgentTool {
 			return List.of();
 		}
 
-		SymbolSimilarityResponse response =
-				symbolSimilarityClient.findSimilarSymbols(context.symbolId());
+		SymbolSimilarityResponse response;
+        try {
+            response = symbolSimilarityClient.findSimilarSymbols(context.symbolId());
+        } catch (RestClientException unavailable) {
+            return List.of(new Evidence(getName(), "Visual lookup unavailable", 0,
+                    List.of("symbol:" + context.symbolId()), null, false));
+        }
 
 		if (hasNoMatches(response)) {
 			return List.of(buildNoMatchesEvidence(context.symbolId()));
@@ -60,6 +66,7 @@ public class SymbolSimilarityTool implements AgentTool {
 	private Evidence buildNoMatchesEvidence(Long symbolId) {
 		return Evidence.builder()
 				.source(getName())
+				.records(List.of("symbol:" + symbolId))
 				.description("No similar symbols found for symbol id: " + symbolId)
 				.confidence(NO_SIMILAR_SYMBOLS_CONFIDENCE)
 				.build();
@@ -71,7 +78,10 @@ public class SymbolSimilarityTool implements AgentTool {
 	) {
 		return Evidence.builder()
 				.source(getName())
-				.description("Symbol "
+				.records(match.embeddingId() == null ? List.of("symbol:" + response.querySymbolId(), "symbol:" + match.symbolId())
+                        : List.of("symbol:" + response.querySymbolId(), "ml_embedding:" + response.queryEmbeddingId(),
+                                "ml_embedding:" + match.embeddingId(), "symbol:" + match.symbolId()))
+                .description("Symbol "
 						+ response.querySymbolId()
 						+ " is visually similar to symbol "
 						+ match.symbolId()

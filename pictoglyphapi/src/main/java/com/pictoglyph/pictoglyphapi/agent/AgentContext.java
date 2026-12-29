@@ -1,24 +1,15 @@
 package com.pictoglyph.pictoglyphapi.agent;
 
 import lombok.Builder;
+import java.util.List;
 
-/**
- * Context supplied to the PictoGlyph Agent.
- *
- * This object contains all information required for an
- * investigation and is passed between agent components.
- *
- * Future additions may include:
- * - inscriptionId
- * - imageId
- * - routeId
- * - material
- * - period
- * - date range
- * - source dataset
- */
 @Builder
-public record AgentContext(Long symbolId, Long languageId, Long placeId, String question) {
+public record AgentContext(Long symbolId, Long languageId, Long placeId, String question, List<ArchiveKey> sources) {
+    public AgentContext {
+        sources = sources == null ? List.of() : List.copyOf(sources);
+    }
 
-
+    public AgentContext(Long symbolId, Long languageId, Long placeId, String question) {
+        this(symbolId, languageId, placeId, question, List.of());
+    }
 }

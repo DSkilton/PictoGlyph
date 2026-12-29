@@ -44,6 +44,7 @@ public class PlaceTool implements AgentTool {
 				Evidence.builder()
 						.source(getName())
 						.description(buildPlaceEvidenceDescription(place))
+						.records(List.of("place:" + place.getId()))
 						.confidence(calculateConfidence(place))
 						.build()
 		);

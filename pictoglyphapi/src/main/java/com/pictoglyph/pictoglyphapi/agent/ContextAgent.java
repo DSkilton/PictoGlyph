@@ -1,65 +1,47 @@
 package com.pictoglyph.pictoglyphapi.agent;
 
+import com.pictoglyph.pictoglyphapi.agent.tools.LanguageCandidateTool;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class ContextAgent {
+    private final List<AgentTool> tools;
 
-	private static final double NO_EVIDENCE_CONFIDENCE = 0.0;
-	private static final String DEFAULT_HYPOTHESIS_CONCLUSION = "Most likely interpretation requires further evidence.";
+    public AgentResult investigate(AgentContext context) {
+        var evidence = tools.stream().flatMap(tool -> tool.execute(context).stream())
+                .sorted(Comparator.comparingDouble(Evidence::confidence).reversed()
+                        .thenComparing(Evidence::source).thenComparing(Evidence::description)).toList();
+        var candidates = evidence.stream().filter(e -> e.candidateLanguageId() != null)
+                .collect(Collectors.groupingBy(Evidence::candidateLanguageId));
+        var ranked = candidates.entrySet().stream()
+                .filter(group -> group.getValue().stream().anyMatch(ContextAgent::isPrediction))
+                .map(group -> rank(group.getKey(), group.getValue()))
+                .sorted(Comparator.comparingDouble(Hypothesis::confidence).reversed()
+                        .thenComparing(Hypothesis::candidateLanguageId)).toList();
+        if (ranked.isEmpty()) {
+            ranked = List.of(Hypothesis.builder().conclusion("Most likely interpretation requires further evidence.")
+                    .confidence(0).supportingEvidence(List.of()).contradictingEvidence(List.of()).build());
+        }
+        return new AgentResult(ranked, evidence);
+    }
 
-	private final List<AgentTool> tools;
+    private static boolean isPrediction(Evidence evidence) {
+        return LanguageCandidateTool.VOTE.equals(evidence.source()) && !evidence.contradicts();
+    }
 
-	public AgentResult investigate(AgentContext context) {
-		List<Evidence> evidence = collectEvidence(context);
-		List<Evidence> sortedEvidence = sortEvidenceByConfidence(evidence);
-		Hypothesis hypothesis = buildHypothesis(sortedEvidence);
-
-		return AgentResult.builder()
-				.evidence(sortedEvidence)
-				.hypotheses(List.of(hypothesis))
-				.build();
-	}
-
-	private List<Evidence> collectEvidence(AgentContext context) {
-		List<Evidence> evidence = new ArrayList<>();
-
-		for (AgentTool tool : tools) {
-			evidence.addAll(tool.execute(context));
-		}
-
-		return evidence;
-	}
-
-	private List<Evidence> sortEvidenceByConfidence(List<Evidence> evidence) {
-		return evidence.stream()
-				.sorted(Comparator.comparingDouble(Evidence::confidence).reversed())
-				.toList();
-	}
-
-	private Hypothesis buildHypothesis(List<Evidence> sortedEvidence) {
-		return Hypothesis.builder()
-				.conclusion(DEFAULT_HYPOTHESIS_CONCLUSION)
-				.confidence(calculateAverageConfidence(sortedEvidence))
-				.supportingEvidence(sortedEvidence)
-				.contradictingEvidence(List.of())
-				.build();
-	}
-
-	private double calculateAverageConfidence(List<Evidence> evidence) {
-		if (evidence.isEmpty()) {
-			return NO_EVIDENCE_CONFIDENCE;
-		}
-
-		return evidence.stream()
-				.mapToDouble(Evidence::confidence)
-				.average()
-				.orElse(NO_EVIDENCE_CONFIDENCE);
-	}
+    private static Hypothesis rank(long id, List<Evidence> evidence) {
+        var supporting = evidence.stream().filter(e -> !e.contradicts()).toList();
+        var conflicting = evidence.stream().filter(Evidence::contradicts).toList();
+        double vote = supporting.stream().filter(ContextAgent::isPrediction).mapToDouble(Evidence::confidence).max().orElseThrow();
+        double support = supporting.stream().filter(e -> !isPrediction(e)).mapToDouble(Evidence::confidence).max().orElse(0);
+        double conflict = conflicting.stream().mapToDouble(Evidence::confidence).max().orElse(0);
+        double score = (vote + (1 - vote) * 0.10 * support) * (1 - 0.10 * conflict);
+        return new Hypothesis("Candidate language " + id + " for expert review", score, supporting, conflicting, id);
+    }
 }

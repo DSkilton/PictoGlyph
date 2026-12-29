@@ -8,6 +8,10 @@ import java.util.Optional;
 
 public interface MlEmbeddingRepository extends JpaRepository<MlEmbedding, Long> {
 
+    Optional<MlEmbedding> findFirstBySymbolIdAndModelProfileOrderByIdDesc(Long symbolId, String modelProfile);
+
+    List<MlEmbedding> findTop2000ByModelProfileAndModelVersionAndSymbolIdNotOrderByIdDesc(String modelProfile, String modelVersion, Long symbolId);
+
 	List<MlEmbedding> findAllBySymbolIdOrderByCreatedAtDesc(Long symbolId);
 
 	List<MlEmbedding> findAllByProcessingJobId(Long processingJobId);

@@ -37,6 +37,7 @@ public class AgentInvestigationController {
 				.languageId(request.languageId())
 				.placeId(request.placeId())
 				.question(request.question())
+                .sources(request.sources())
 				.build();
 
 		AgentInvestigationResponse response;

@@ -124,7 +124,7 @@ class ContextAgentSpringWiringTest {
 				);
 
 		assertThat(result.hypotheses()).hasSize(1);
-		assertThat(result.hypotheses().get(0).supportingEvidence()).hasSize(5);
+		assertThat(result.hypotheses().get(0).supportingEvidence()).isEmpty();
 		assertThat(result.hypotheses().get(0).confidence()).isBetween(0.0, 1.0);
 	}
 

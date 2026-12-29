@@ -96,6 +96,54 @@ def seed(db, work):
     (work / "train.txt").write_text("1\n2\n3\n4\n")
 
 
+def seed_evidence(db):
+    db.execute("INSERT INTO place (name, country, latitude, longitude) VALUES ('Fixture site','Example',10,20)")
+    db.execute("INSERT INTO language_place (language_id,place_id,confidence) VALUES (1,1,80),(2,1,50)")
+    db.execute("INSERT INTO trade_route (name) VALUES ('Fixture route')")
+    db.execute("INSERT INTO route_stop (trade_route_id,place_id,order_index) VALUES (1,1,1)")
+    db.execute("UPDATE symbol SET meta=jsonb_build_object('imageChecksum',repeat('a',64)) WHERE id=5")
+    for source in ("cdli", "ochre", "oracc"):
+        db.execute("""
+            INSERT INTO research_source_record (source_id, record_key, record_type, source_url,
+                archaeological_context, raw_record, provenance, created_at, last_seen_at)
+            VALUES (%s,'fixture','inscription','https://example.invalid/fixture',
+                '{"material":"clay"}','{}','{}',now(),now())
+        """, (source,))
+    db.execute("""
+        INSERT INTO research_image_asset (research_source_record_id,asset_key,source_path,image_kind,sha256,analysis,created_at)
+        VALUES (1,'sample','5.png','fixture',repeat('a',64),'{}',now())
+    """)
+    profile = dict(shapePreprocessing=True, grayscale=True, gaussianBlurRadius=1.2, edgeDetection="FIND_EDGES",
+                   autocontrast=True, inverted=True, normalization="l2")
+    for symbol_id, checksum, vector in ((5, "a", [1., 0.]), (2, "b", [0.8, 0.6])):
+        db.execute("""
+            INSERT INTO ml_embedding (symbol_id,processing_job_id,model_name,model_version,model_profile,
+                embedding_dimension,embedding,preprocessing,input_checksum,processed_at,created_at)
+            VALUES (%s,%s,'siglip2','google/siglip2-base-patch16-naflex','SIGLIP_BASELINE_V1',2,%s,%s,%s,now(),now())
+        """, (symbol_id, symbol_id, json.dumps(vector), json.dumps(profile), checksum * 64))
+
+
+def check_evidence(java):
+    sources = [dict(sourceId=s, recordKey="fixture") for s in ("cdli", "ochre", "oracc")]
+    payload = dict(symbolId=5, placeId=1, question="Which candidates have supporting records?", sources=sources)
+    response = request(java + "/agent/investigate", method="POST", payload=payload)
+    result = response["result"]
+    trace = [e["records"] for e in result["evidence"]]
+    assert ["symbol:5", "ml_embedding:1", "ml_embedding:2", "symbol:2"] in trace, trace
+    assert ["symbol:5", "language:2", "language_place:2", "place:1", "route_stop:1", "trade_route:1"] in trace, trace
+    assert ["symbol:5", "research_image_asset:1", "research_source_record:1",
+            "research_source_record:1#/archaeological_context/material"] in trace, trace
+    assert all(any(e["description"].startswith("Requested comparison · " + source["sourceId"] + " ")
+                   for e in result["evidence"]) for source in sources)
+    assert [row["candidateLanguageId"] for row in result["hypotheses"]] == [1, 2]
+    for row in result["hypotheses"]:
+        reasons = row["supportingEvidence"]
+        assert len(reasons) == 2 and all(e["records"] and e["candidateLanguageId"] == row["candidateLanguageId"] for e in reasons)
+    assert request(java + "/agent/investigations/" + str(response["investigationId"]))["result"] == result
+    request(java + "/agent/investigate", 400, "POST", {"sources": [{"sourceId": "other", "recordKey": "fixture"}]})
+    print("PASS · similarity, three archive fixtures, two graph paths and two traced candidates saved and reloaded")
+
+
 def verify(work, jar, port):
     java_port, api_port = free_port(), free_port()
     java = f"http://127.0.0.1:{java_port}"
@@ -114,6 +162,7 @@ def verify(work, jar, port):
         verify_schema(dsn)
         with psycopg.connect(dsn) as db:
             seed(db, work)
+            seed_evidence(db)
         subprocess.run([sys.executable, "-B", "-m", "app.language", "train", "--train-ids", str(work / "train.txt")],
                        cwd=SERVICE, env=env, check=True)
         assert request(path + "/predictions") == []
@@ -128,6 +177,7 @@ def verify(work, jar, port):
                 assert result["details"]["candidates"][0]["symbol_ids"] == [1, 2]
                 if attempt:
                     assert result["details"] == first["details"]
+                    check_evidence(java)
                 else:
                     first = result
         assert request(java + "/symbols/6/predictions") == []
