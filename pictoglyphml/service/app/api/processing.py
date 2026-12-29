@@ -1,7 +1,6 @@
 from fastapi import APIRouter
 
 from app.constants import SIGLIP_BASELINE_PROFILE
-from app.services.siglip2_embedding_model import Siglip2EmbeddingModel
 
 from app.registry.model_profile_registry import (
     ModelProfileRegistry
@@ -21,9 +20,15 @@ router = APIRouter(
     tags=["ml-processing"],
 )
 
+def load_siglip2():
+    from app.services.siglip2_embedding_model import Siglip2EmbeddingModel
+
+    return Siglip2EmbeddingModel()
+
+
 processing_service = MlProcessingService(
     ModelProfileRegistry({
-        SIGLIP_BASELINE_PROFILE: [Siglip2EmbeddingModel],
+        SIGLIP_BASELINE_PROFILE: [load_siglip2],
     })
 )
 

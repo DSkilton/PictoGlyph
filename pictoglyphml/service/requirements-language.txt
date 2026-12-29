@@ -1,0 +1,9 @@
+-c ../requirements.txt
+fastapi
+httpx
+numpy==2.3.5
+pillow
+psycopg[binary]==3.3.11
+pydantic
+pytest
+uvicorn
