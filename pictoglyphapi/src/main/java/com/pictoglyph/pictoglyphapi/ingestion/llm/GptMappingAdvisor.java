@@ -5,8 +5,13 @@ import java.util.Set;
 
 public interface GptMappingAdvisor {
 
-	List<GptFieldSuggestion> suggest(
-			String sourceName,
-			Set<String> discoveredFields
-	);
+	record Advice(String model, String promptVersion, List<GptFieldSuggestion> suggestions, int rejected) { }
+
+	boolean available();
+
+	Advice assess(String sourceName, Set<String> discoveredFields);
+
+	default List<GptFieldSuggestion> suggest(String sourceName, Set<String> discoveredFields) {
+		return assess(sourceName, discoveredFields).suggestions();
+	}
 }

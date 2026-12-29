@@ -18,9 +18,13 @@ import java.nio.file.Path;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 @Service
 public class ReviewedObservationImportService {
+    private static final List<String> CONTEXT_FIELDS = Stream.concat(SourceMetadataMapper.ARTEFACT_FIELDS.stream(), Stream.of("style", "region", "period", "site")).toList();
+    private static final List<String> SOURCE_FIELDS = Stream.concat(CONTEXT_FIELDS.stream(), Stream.of("source_document", "document_component", "gardiner_label", "chronology", "geography", "confidence")).toList();
+
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final ObservationService observations;
@@ -55,7 +59,7 @@ public class ReviewedObservationImportService {
                 || r.rawEvidence().path("training_approved").asBoolean(false) || r.rawEvidence().path("canonical_observation").asBoolean(false)) {
             throw new IllegalArgumentException("Invalid reviewed crop, rights or source evidence");
         }
-        if (r.context()!=null && !r.context().isEmpty() && (!valid(r.contextEvidence(),2000) || r.context().entrySet().stream().anyMatch(e -> !List.of("style","material","region","period","site").contains(e.getKey()) || !valid(e.getValue(),1000)))) throw new IllegalArgumentException("Context requires source evidence and allowed fields");
+        if (r.context()!=null && !r.context().isEmpty() && (!valid(r.contextEvidence(),2000) || r.context().entrySet().stream().anyMatch(e -> !CONTEXT_FIELDS.contains(e.getKey()) || !valid(e.getValue(),1000)))) throw new IllegalArgumentException("Context requires source evidence and allowed fields");
     }
 
     private static boolean valid(String value, int max) { return value != null && !value.isBlank() && value.length() <= max; }
@@ -122,7 +126,7 @@ public class ReviewedObservationImportService {
         add(assertions, "script_hint", raw.get("source_script_hint"), "source_script_hint", r);
         add(assertions, "language_hint", raw.get("source_language_code"), "source_language_code", r);
         JsonNode meta = raw.path("source_row_metadata");
-        for (String field : List.of("style", "material", "region", "period", "site", "source_document", "document_component", "gardiner_label", "chronology", "geography", "confidence")) {
+        for (String field : SOURCE_FIELDS) {
             add(assertions, field, meta.get(field), "source_row_metadata/"+field, r);
         }
     }

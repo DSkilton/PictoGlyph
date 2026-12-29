@@ -10,6 +10,8 @@ import com.pictoglyph.pictoglyphapi.repositories.core.LanguageRepository;
 import com.pictoglyph.pictoglyphapi.repositories.core.SymbolRepository;
 import com.pictoglyph.pictoglyphapi.repositories.ingestion.IngestionJobRepository;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -34,6 +36,7 @@ import static com.pictoglyph.pictoglyphapi.utils.StringUtils.cleanString;
 @RequiredArgsConstructor
 public class FolderSymbolIngestionService {
 
+	private static final Logger LOGGER = LoggerFactory.getLogger(FolderSymbolIngestionService.class);
 	private static final String SOURCE_TYPE = "FOLDER";
 	private static final String MANUAL_PROCESSING_FOLDER_NAME = "_manual_processing";
 
@@ -46,9 +49,10 @@ public class FolderSymbolIngestionService {
 	private final IngestionJobRepository ingestionJobRepository;
 
 	public IngestionResultResponse ingestFolder(Long languageId, String folderPath) {
-		Path sourceFolder = Path.of(folderPath.trim())
-				.toAbsolutePath()
-				.normalize();
+		if (folderPath == null || folderPath.isBlank()) {
+			throw new IllegalArgumentException("Source folder is required");
+		}
+		Path sourceFolder = Path.of(folderPath.strip()).toAbsolutePath().normalize();
 
 		Path manualProcessingFolder = sourceFolder.resolve(MANUAL_PROCESSING_FOLDER_NAME);
 
@@ -59,7 +63,6 @@ public class FolderSymbolIngestionService {
 					.orElseThrow(() -> new IllegalArgumentException("No language found for id: " + languageId));
 
 			validateSourceFolder(sourceFolder);
-			Files.createDirectories(manualProcessingFolder);
 
 			FolderIngestionStats stats = processFolder(language, languageId, sourceFolder, manualProcessingFolder);
 
@@ -77,6 +80,9 @@ public class FolderSymbolIngestionService {
 					stats.skippedCount(),
 					stats.manualProcessingFiles()
 			);
+		} catch (IllegalArgumentException exception) {
+			failJob(ingestionJob, exception);
+			throw exception;
 		} catch (RuntimeException | IOException exception) {
 			failJob(ingestionJob, exception);
 			throw new IllegalStateException(FOLDER_INGESTION_FAILED_FOR + sourceFolder, exception);
@@ -89,18 +95,20 @@ public class FolderSymbolIngestionService {
 		int skippedCount = 0;
 
 		try (Stream<Path> files = Files.list(sourceFolder)) {
-			for (Path file : files.filter(Files::isRegularFile).toList()) {
+			for (Path file : files.filter(Files::isRegularFile).filter(path -> !path.equals(manualProcessingFolder)).sorted().toList()) {
 				if (!isSupportedImage(file)) {
-					manualProcessingFiles.add(
-							moveToManualProcessing(file, manualProcessingFolder, UNSUPPORTED_FILE_TYPE)
-					);
+					manualProcessingFiles.add(moveToManualProcessing(file, manualProcessingFolder, UNSUPPORTED_FILE_TYPE));
 					continue;
 				}
 
 				String symbolCode = buildSymbolCode(file);
-
-				if (symbolRepository.existsByLanguageIdAndSymbolCodeIgnoreCase(languageId, symbolCode)) {
-					skippedCount++;
+				try {
+					if (symbolRepository.existsByLanguageIdAndSymbolCodeIgnoreCase(languageId, symbolCode)) {
+						skippedCount++;
+						continue;
+					}
+				} catch (RuntimeException exception) {
+					manualProcessingFiles.add(reportFailure(file, file, "Could not check for duplicate symbol: " + exception.getClass().getSimpleName()));
 					continue;
 				}
 
@@ -114,9 +122,7 @@ public class FolderSymbolIngestionService {
 					Symbol savedSymbol = symbolRepository.save(symbol);
 					createdSymbolIds.add(savedSymbol.getId());
 				} catch (RuntimeException exception) {
-					manualProcessingFiles.add(
-							moveToManualProcessing(file, manualProcessingFolder, COULD_NOT_SAVE_SYMBOL + exception.getMessage())
-					);
+					manualProcessingFiles.add(moveToManualProcessing(file, manualProcessingFolder, COULD_NOT_SAVE_SYMBOL + exception.getClass().getSimpleName()));
 				}
 			}
 		}
@@ -153,6 +159,8 @@ public class FolderSymbolIngestionService {
 	}
 
 	private void failJob(IngestionJob ingestionJob, Exception exception) {
+		String reason = exception instanceof IllegalArgumentException && exception.getMessage() != null ? exception.getMessage() : exception.getClass().getSimpleName();
+		LOGGER.warn("Folder ingestion failed: jobId={}, reason={}", ingestionJob.getId(), reason.replaceAll("[\\r\\n]", "_"));
 		completeJob(ingestionJob, IngestionStatus.FAILED, ingestionJob.getImportedCount(), ingestionJob.getSkippedCount(), ingestionJob.getManualProcessingCount(), exception.getMessage());
 	}
 
@@ -176,18 +184,15 @@ public class FolderSymbolIngestionService {
 
 			Files.move(sourceFile, targetFile);
 
-			return new ManualProcessingFileResponse(
-					sourceFile.toAbsolutePath().toString(),
-					targetFile.toAbsolutePath().toString(),
-					reason
-			);
-		} catch (IOException exception) {
-			return new ManualProcessingFileResponse(
-					sourceFile.toAbsolutePath().toString(),
-					manualProcessingFolder.toAbsolutePath().toString(),
-					"Could not move file for manual processing: " + exception.getMessage()
-			);
+			return reportFailure(sourceFile, targetFile, reason);
+		} catch (IOException | SecurityException exception) {
+			return reportFailure(sourceFile, sourceFile, reason + ". Could not move file for manual processing: " + exception.getClass().getSimpleName());
 		}
+	}
+
+	private ManualProcessingFileResponse reportFailure(Path source, Path current, String reason) {
+		LOGGER.warn("Folder file needs review: file={}, reason={}", source.getFileName().toString().replaceAll("[\\r\\n]", "_"), reason);
+		return new ManualProcessingFileResponse(source.toString(), current.toString(), reason);
 	}
 
 	private Path buildUniqueTargetPath(Path targetPath) {

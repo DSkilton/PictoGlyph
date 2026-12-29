@@ -12,6 +12,17 @@ PictoGlyph currently includes a Java/Spring Boot API, PostgreSQL persistence, lo
 
 Initial image embedding support uses SigLIP2. Ongoing work focuses on scaling dataset acquisition, evaluating visual similarity, incorporating contextual metadata, and conducting reproducible experiments. The system is experimental; it does not automatically decipher or translate ancient scripts.
 
+## Research services and comparisons
+
+Start with the [local service contract and disposable database check](SERVICE-CONTRACT.md). The image service ranks candidate languages by similarity to labelled images. The sequence experiments below answer a separate question about missing signs.
+
+| Task | Guide |
+| --- | --- |
+| Import source records and inspect evidence | [Ingestion checks](pictoglyphapi/INGESTION.md) and [optional GPT mapping review](pictoglyphapi/GPT_MAPPING_REVIEW.md) |
+| Train the local image index and retain predictions | [FastAPI setup](pictoglyphml/service/README.md) and [Java prediction history](pictoglyphapi/LANGUAGE.md) |
+| Investigate a candidate | [Evidence paths](pictoglyphapi/AGENT.md), [context review](pictoglyphapi/CONTEXT.md) and [language discovery](pictoglyphml/research/discovery.md) |
+| Compare model behaviour | [Handwritten characters](pictoglyphml/experiments/pg_baselines/README.md) and [attention for missing signs](pictoglyphml/experiments/attention_pilot.md) |
+
 ## Project Details
 - **Java (Spring Boot)** – core API, domain model, ingestion, source profiles, dataset validation, and ML job orchestration
 - **Python (FastAPI + ML)** – image preprocessing and SigLIP2 embeddings; similarity retrieval and language prediction are research goals

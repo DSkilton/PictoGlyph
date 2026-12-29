@@ -71,6 +71,14 @@ public class OpenAiResponseClient {
 		this.enabled = enabled;
 	}
 
+	boolean available() {
+		return enabled && apiKey != null && !apiKey.isBlank() && model != null && !model.isBlank();
+	}
+
+	String model() {
+		return model;
+	}
+
 	public String send(String input) {
 		return sendRequest(input, false);
 	}
