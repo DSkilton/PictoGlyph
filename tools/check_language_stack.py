@@ -63,6 +63,26 @@ def server(command, directory, env, health, log):
                 process.wait()
 
 
+def verify_schema(dsn):
+    with psycopg.connect(dsn, autocommit=True) as db:
+        for script in ("001_observation_foundation.sql", "002_review_script_catalogue.sql", "003_research_run_evidence.sql"):
+            db.execute((ROOT / "pictoglyphapi/sql" / script).read_text())
+        links = set(db.execute("""
+            SELECT conrelid::regclass::text, confrelid::regclass::text
+            FROM pg_constraint WHERE contype = 'f' AND connamespace = 'public'::regnamespace
+        """).fetchall())
+        expected = {
+            ("prediction", "symbol"), ("prediction", "model_version"), ("prediction", "language"),
+            ("symbol", "language"), ("language_place", "language"), ("language_place", "place"),
+            ("port", "place"), ("route_stop", "place"), ("route_stop", "trade_route"),
+            ("route_leg", "trade_route"), ("route_leg", "route_stop"), ("language_script", "script"),
+            ("language_script", "language"), ("inscription_observation", "research_image_asset"),
+            ("research_image_asset", "research_source_record"), ("observation_revision", "inscription_observation"),
+        }
+        assert expected <= links, expected - links
+        print(f"PASS · {len(expected)} PostgreSQL relationships checked after applying SQL 001–003")
+
+
 def seed(db, work):
     db.execute("INSERT INTO language (name,script_name) VALUES ('Fixture A','Same'), ('Fixture B','Same')")
     for n, x in enumerate((1, 3, 13, 15, 2), 1):
@@ -91,6 +111,7 @@ def verify(work, jar, port):
     ml = [sys.executable, "-B", "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(api_port)]
     path = java + "/symbols/5"
     with server(app, work, env, java + "/actuator/health", work / "spring.log"):
+        verify_schema(dsn)
         with psycopg.connect(dsn) as db:
             seed(db, work)
         subprocess.run([sys.executable, "-B", "-m", "app.language", "train", "--train-ids", str(work / "train.txt")],
