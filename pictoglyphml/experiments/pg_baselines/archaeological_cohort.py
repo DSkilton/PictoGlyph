@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from pictoglyphml.experiments.pg_extended_research import common
-from .inputs import clean, development, encode_context, reviewed_context
+from .inputs import clean, context_coverage, development, encode_context, reviewed_context
 from .symbol_associations import write_index, lookup
 
 DECISIONS = ('occurrence_id', 'revision_sha256', 'label', 'label_reviewer', 'label_evidence', 'training_approved', 'near_duplicates_reviewed', 'duplicate_review_evidence', 'duplicate_cluster', 'sequence_id', 'context_reviewer', 'context_evidence')
@@ -24,6 +24,8 @@ RELEASE = ('id', 'image_path', 'sha256', 'label', 'label_kind', 'group', 'partit
 CONTEXT = ('id', 'sha256', 'date_start', 'date_end', 'location', 'material', 'route', 'reviewer', 'evidence')
 NUMBER = re.compile(r'-?\d+')
 WITH_CROP_REVIEW = (*DECISIONS, 'crop_reviewed', 'crop_evidence')
+BENCHMARK_READY = 'READY_FOR_LOCAL_DEVELOPMENT_BENCHMARK'
+INTERPRETATION_READY = 'READY_FOR_INTERPRETATION_REVIEW'
 
 
 def strict_csv(path, columns, alternative=None):
@@ -222,7 +224,13 @@ def associations(directory, decisions_file, holdout_file, output):
     return report
 
 
-def prepare(directory, decisions_file, holdout_file, image_root, output):
+def cohort_coverage(records, train_count, for_interpretation):
+    if for_interpretation:
+        return {'coverage': context_coverage(records, train_count, require_complete=False)}
+    return encode_context(records, train_count)[1]
+
+
+def prepare(directory, decisions_file, holdout_file, image_root, output, *, for_interpretation=False):
     directory, decisions_file, holdout_file, image_root, output = (Path(p).resolve() for p in (directory, decisions_file, holdout_file, image_root, output))
     if output.exists() or output in (decisions_file, holdout_file) or any(output.is_relative_to(p) for p in (directory, image_root)):
         raise ValueError('Use a fresh output outside the inputs and image root')
@@ -257,24 +265,27 @@ def prepare(directory, decisions_file, holdout_file, image_root, output):
                                duplicate_cluster=decision['duplicate_cluster'], sequence_id=decision['sequence_id']))
     crop_rows.sort(key=lambda r: (r['partition'] != 'train', r['id']))
     context_rows.sort(key=lambda r: r['id'])
-    if not context_rows:
-        raise ValueError('No reviewed contextual evidence')
-    if len({r['label'] for r in crop_rows if r['partition'] == 'train'}) < 2 or not {r['label'] for r in crop_rows if r['partition'] == 'train'}.intersection(r['label'] for r in crop_rows if r['partition'] == 'validation'):
-        raise ValueError('Need two train labels and a supported validation class')
+    if not for_interpretation:
+        if not context_rows:
+            raise ValueError('No reviewed contextual evidence')
+        train_labels = {r['label'] for r in crop_rows if r['partition'] == 'train'}
+        if len(train_labels) < 2 or not train_labels.intersection(r['label'] for r in crop_rows if r['partition'] == 'validation'):
+            raise ValueError('Need two train labels and a supported validation class')
     with tempfile.TemporaryDirectory(prefix='.cohort-', dir=output.parent) as temp:
         stage = Path(temp)
         manifest, context = stage / 'manifest.csv', stage / 'context.csv'
         common.csv_write(manifest, crop_rows, RELEASE)
         common.csv_write(context, context_rows, CONTEXT)
-        train, validation = development(manifest, common.sha(manifest))
+        train, validation = development(manifest, common.sha(manifest), symbol_task=not for_interpretation)
         values = reviewed_context(context, common.sha(context), train + validation)
-        _, coverage = encode_context(values, len(train))
+        coverage = cohort_coverage(values, len(train), for_interpretation)
         for path, raw in blobs.items():
             dest = stage / path
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(raw)
         common.json_write(stage / 'provenance.json', {'observations_sha256': source_manifest['observations_sha256'], 'observation_manifest_sha256': common.sha(directory / 'manifest.json'), 'decisions_sha256': common.sha(decisions_file), 'holdout_review_sha256': common.sha(holdout_file), 'preparation_code_sha256': common.sha(__file__), 'holdout_reviews': list(holdouts.values()), 'records': provenance, 'reserved_test_evaluated': False, 'limits': 'Declared groups and exact bytes checked; undeclared aliases and near duplicates require independent review.'})
-        common.json_write(stage / 'validation.json', {'status': 'READY_FOR_LOCAL_DEVELOPMENT_BENCHMARK', 'train': len(train), 'validation': len(validation), 'labels': dict(Counter(r['label'] for r in crop_rows)), 'context': coverage, 'manifest_sha256': common.sha(manifest), 'context_sha256': common.sha(context), 'provenance_sha256': common.sha(stage / 'provenance.json'), 'source_observations_sha256': source_manifest['observations_sha256'], 'decisions_sha256': common.sha(decisions_file), 'holdout_review_sha256': common.sha(holdout_file), 'reserved_test_evaluated': False})
+        status = INTERPRETATION_READY if for_interpretation else BENCHMARK_READY
+        common.json_write(stage / 'validation.json', {'status': status, 'train': len(train), 'validation': len(validation), 'labels': dict(Counter(r['label'] for r in crop_rows)), 'context': coverage, 'manifest_sha256': common.sha(manifest), 'context_sha256': common.sha(context), 'provenance_sha256': common.sha(stage / 'provenance.json'), 'source_observations_sha256': source_manifest['observations_sha256'], 'decisions_sha256': common.sha(decisions_file), 'holdout_review_sha256': common.sha(holdout_file), 'reserved_test_evaluated': False})
         shutil.move(stage, output)
     return json.loads((output / 'validation.json').read_text())
 
@@ -282,12 +293,13 @@ def prepare(directory, decisions_file, holdout_file, image_root, output):
 def validate_cohort(directory):
     directory = Path(directory).resolve(strict=True)
     report = json.loads((directory / 'validation.json').read_text(encoding='utf-8'))
-    if report.get('status') != 'READY_FOR_LOCAL_DEVELOPMENT_BENCHMARK' or report.get('reserved_test_evaluated') is not False:
+    if report.get('status') not in (BENCHMARK_READY, INTERPRETATION_READY) or report.get('reserved_test_evaluated') is not False:
         raise ValueError('Unexpected cohort validation status')
+    for_interpretation = report['status'] == INTERPRETATION_READY
     common.verify(directory / 'provenance.json', report['provenance_sha256'])
-    train, validation = development(directory / 'manifest.csv', report['manifest_sha256'])
+    train, validation = development(directory / 'manifest.csv', report['manifest_sha256'], symbol_task=not for_interpretation)
     context = reviewed_context(directory / 'context.csv', report['context_sha256'], train + validation)
-    _, coverage = encode_context(context, len(train))
+    coverage = cohort_coverage(context, len(train), for_interpretation)
     if (len(train), len(validation), coverage) != (report['train'], report['validation'], report['context']):
         raise ValueError('Validation counts or context coverage changed')
     for row in train + validation:
@@ -310,6 +322,7 @@ def main(argv=None):
         command.add_argument('--holdout-audit', type=Path, required=True)
         command.add_argument('--output', type=Path, required=True)
     build.add_argument('--image-root', type=Path, required=True)
+    build.add_argument('--for-interpretation', action='store_true', help='Allow a single symbol and sparse context for separate interpretation targets')
     query = sub.add_parser('lookup', help='Show the recorded associations for one reviewed symbol ID')
     query.add_argument('--index', type=Path, required=True)
     query.add_argument('--symbol', required=True)
@@ -324,7 +337,8 @@ def main(argv=None):
     elif args.action == 'lookup':
         print(json.dumps(lookup(args.index, args.symbol, args.evidence), indent=2, ensure_ascii=False))
     elif args.action == 'build':
-        print(json.dumps(prepare(args.observations, args.decisions, args.holdout_audit, args.image_root, args.output), indent=2))
+        report = prepare(args.observations, args.decisions, args.holdout_audit, args.image_root, args.output, for_interpretation=args.for_interpretation)
+        print(json.dumps(report, indent=2))
     else:
         print(json.dumps(validate_cohort(args.cohort), indent=2))
 

@@ -4,6 +4,8 @@ Use this CPU experiment for #29–31. All models predict the release's `label` o
 
 ## What does accuracy measure?
 
+For a different question, see the [interpretation pilot](MEANING.md). It ranks possible meanings, readings and other attributes of each occurrence and reports a separate score for each field.
+
 Each validation image contributes one correct answer when the prediction equals its `label`. The optional `label_kind` column describes that field and must be consistent across the development split. The runner records the target in `metrics.json` under `target`. The paired forest receives date, location, material and route as inputs. Its accuracy counts correct labels only.
 
 | Release | Meaning of `label` |

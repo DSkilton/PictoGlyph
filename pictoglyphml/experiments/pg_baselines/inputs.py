@@ -13,7 +13,7 @@ CONTEXT_COLUMNS = {'id', 'sha256', 'reviewer', 'evidence', 'date_start', 'date_e
 MISSING = {'', 'unknown', 'uncertain', 'none', 'null', 'n/a', 'not recorded'}
 
 
-def development(manifest, expected):
+def development(manifest, expected, *, symbol_task=True):
     with manifest.open(encoding='utf-8-sig', newline='') as stream:
         columns = next(csv.reader(stream), [])
     if len(columns) != len(set(columns)):
@@ -34,7 +34,7 @@ def development(manifest, expected):
     if len({row.get('label_kind', '').strip() for row in train + validation}) > 1:
         raise ValueError('All development labels must describe the same prediction target')
     labels = {r['label'] for r in train}
-    if len(labels) < 2 or not labels.intersection(r['label'] for r in validation):
+    if symbol_task and (len(labels) < 2 or not labels.intersection(r['label'] for r in validation)):
         raise ValueError('Need two training labels and at least one supported validation query')
     return train, validation
 
@@ -118,12 +118,12 @@ def reviewed_context(path, expected, rows):
     return [context.get(r['id'], {}) for r in rows]
 
 
-def encode_context(records, train_count):
+def context_coverage(records, train_count, *, require_complete=True):
     train, validation = records[:train_count], records[train_count:]
     coverage = {}
     for field in ('midpoint', *CATEGORIES):
         known = {r[field] for r in train if field in r}
-        if not known:
+        if require_complete and not known:
             raise ValueError(f'No reviewed training values for {field}')
         counts = {'train': sum(field in r for r in train), 'validation': sum(field in r for r in validation)}
         if field in CATEGORIES:
@@ -131,9 +131,14 @@ def encode_context(records, train_count):
                 raise ValueError(f'Excessive context cardinality for {field}')
             counts['validation_unseen'] = sum(field in r and r[field] not in known for r in validation)
         coverage[field] = counts
-    if not any(validation):
+    if require_complete and not any(validation):
         raise ValueError('No reviewed validation context')
+    return coverage
+
+
+def encode_context(records, train_count):
+    coverage = context_coverage(records, train_count)
     encoder = DictVectorizer(dtype=np.float32, sparse=False)
-    encoder.fit(train)
+    encoder.fit(records[:train_count])
     matrix = encoder.transform(records)
     return matrix, {'coverage': coverage, 'columns': matrix.shape[1]}

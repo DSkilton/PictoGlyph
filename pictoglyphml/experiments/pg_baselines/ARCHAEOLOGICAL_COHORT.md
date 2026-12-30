@@ -1,5 +1,7 @@
 # Archaeological cohort preparation for issue #31
 
+Use the [interpretation pilot](MEANING.md) for contextual senses, readings and other attributes. It can also evaluate multiple uses of a single sign or work with sparse metadata. The recognition benchmark below keeps its original class and coverage requirements.
+
 Use `label` for the **reviewed identity of the symbol**. Use the same identifier for the same sign across occurrences. Include the catalogue or script in the identifier if codes could overlap. The reviewer supplies that identifier. The software cannot establish that two differently labelled signs are equivalent.
 
 The two workflows answer different questions.

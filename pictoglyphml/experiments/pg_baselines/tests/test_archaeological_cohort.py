@@ -77,6 +77,29 @@ class ArchaeologicalCohort(unittest.TestCase):
         with (self.root / 'holdout-template.csv').open() as stream:
             self.assertEqual(len(list(csv.DictReader(stream))), 4)
 
+    def test_interpretation_allows_one_symbol_and_sparse_context_without_weakening_review(self):
+        self.choices[1]['label'] = 'A'
+        for obs in self.records[:2]:
+            del obs['metadata']['trade_routes']
+        self.records[2]['metadata'] = {}
+        self.write_reviewed_fixture()
+        output = self.root / 'interpretation'
+        with redirect_stdout(io.StringIO()):
+            cohort.main(['build', '--for-interpretation', '--observations', str(self.export), '--decisions', str(self.decisions),
+                         '--holdout-audit', str(self.holdout), '--image-root', str(self.images), '--output', str(output)])
+        report = cohort.validate_cohort(output)
+        self.assertEqual(report['status'], cohort.INTERPRETATION_READY)
+        coverage = report['context']['coverage']
+        self.assertEqual(coverage['route']['train'], 0)
+        self.assertEqual(coverage['location']['validation'], 0)
+        self.assertEqual(len(common.read_csv(output / 'context.csv')), 2)
+        with self.assertRaisesRegex(ValueError, 'two training labels'):
+            development(output / 'manifest.csv', report['manifest_sha256'])
+        self.choices[0]['context_evidence'] = ''
+        self.write_choices()
+        with self.assertRaisesRegex(ValueError, 'context needs'):
+            cohort.prepare(self.export, self.decisions, self.holdout, self.images, self.root / 'bad', for_interpretation=True)
+
     def test_benchmark_names_the_target_and_keeps_direct_sign_data_out_of_features(self):
         self.records[0]['occurrences'][0]['metadata'] = {'style': dict(value='sign only', source='fixture', status='VERIFIED')}
         self.write_reviewed_fixture()
