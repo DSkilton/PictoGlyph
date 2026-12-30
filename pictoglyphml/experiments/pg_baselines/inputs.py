@@ -31,6 +31,8 @@ def development(manifest, expected):
     validation = [r for r in rows if r['partition'] == 'validation']
     if any(not r['label'] for r in train + validation):
         raise ValueError('Every development record needs a label')
+    if len({row.get('label_kind', '').strip() for row in train + validation}) > 1:
+        raise ValueError('All development labels must describe the same prediction target')
     labels = {r['label'] for r in train}
     if len(labels) < 2 or not labels.intersection(r['label'] for r in validation):
         raise ValueError('Need two training labels and at least one supported validation query')

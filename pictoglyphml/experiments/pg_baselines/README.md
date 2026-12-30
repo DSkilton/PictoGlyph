@@ -2,6 +2,18 @@
 
 Use this CPU experiment for #29–31. All models predict the release's `label` on the same validation rows. Only training labels enter fitting. The runner leaves the training queue, database and reserved test images alone.
 
+## What does accuracy measure?
+
+Each validation image contributes one correct answer when the prediction equals its `label`. The optional `label_kind` column describes that field and must be consistent across the development split. The runner records the target in `metrics.json` under `target`. The paired forest receives date, location, material and route as inputs. Its accuracy counts correct labels only.
+
+| Release | Meaning of `label` |
+| --- | --- |
+| Synthetic check | Vertical bar (`shape-0`), horizontal bar (`shape-1`) or cross (`shape-2`) |
+| Omniglot | Character identity within a script |
+| Archaeological cohort | Reviewed symbol ID supplied for that occurrence |
+
+To see which metadata accompanies a symbol, use [the association lookup](ARCHAEOLOGICAL_COHORT.md#look-up-a-symbol). It shows the evidence separately for each occurrence and its shared observation, with counts of distinct artefacts.
+
 ## Recorded handwriting check
 
 The [Omniglot background set](https://github.com/brendenlake/omniglot) by Lake, Salakhutdinov and Tenenbaum supplied 1,620 training and 540 validation images. The target was character identity across 135 script-specific classes in Latin, Greek, Cyrillic and Hiragana. Each character had 12 training examples and four validation examples. The existing PictoGlyph split uses suffixes 01–12 and 17–20 respectively. It leaves the calibration suffixes and separate evaluation archive untouched. Suffixes cannot establish writer independence.

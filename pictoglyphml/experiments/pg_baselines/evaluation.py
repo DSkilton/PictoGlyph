@@ -61,6 +61,8 @@ def evaluate(train, validation, images, context, seed):
             models[name] = {'classifier': type(model).__name__, 'parameters': model.get_params(), 'features': x.shape[1],
                             'metrics': metrics(truth, predicted)}
     report = {
+        'target': {'field': 'label', 'meaning': train[0].get('label_kind', '').strip() or 'class defined by the release',
+                   'accuracy': 'Fraction of validation images whose predicted class exactly matches the reviewed or supplied label.'},
         'train': len(train), 'validation': len(validation), 'supported': int(supported.sum()),
         'train_classes': len(set(labels)), 'validation_classes': len(set(truth)),
         'averaging': 'Macro over validation truth classes, undefined scores count as zero. Accuracy includes all rows.',

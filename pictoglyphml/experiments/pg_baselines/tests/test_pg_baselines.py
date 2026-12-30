@@ -38,6 +38,8 @@ class Baselines(unittest.TestCase):
         self.assertEqual(first['vectors_sha256'], sha(vectors))
         self.assertFalse(first['test_evaluated'])
         self.assertEqual((first['train'], first['validation'], first['supported']), (24, 12, 12))
+        self.assertEqual(first['target']['field'], 'label')
+        self.assertIn('synthetic shape', first['target']['meaning'])
         self.assertEqual(set(first['models']), {'knn', 'svc', 'forest', 'forest_context'})
         for model in first['models'].values():
             self.assertEqual(set(model['metrics']), {'accuracy', 'precision', 'recall', 'f1'})
@@ -63,7 +65,7 @@ class Baselines(unittest.TestCase):
                 args = type(self.args)(**(vars(self.args) | change))
                 with self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
                     run(args)
-        for i, change in enumerate([{'training_approved': 'false'}, {'group': 'g0'}, {'group': 'reserved'},
+        for i, change in enumerate([{'label_kind': 'location'}, {'training_approved': 'false'}, {'group': 'g0'}, {'group': 'reserved'},
                                     {'label': ''}, {'id': '3'}, {'sha256': self.rows[0]['sha256']}]):
             with self.subTest(change=change):
                 rows = self.rows.copy()

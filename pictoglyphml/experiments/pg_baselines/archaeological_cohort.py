@@ -15,19 +15,21 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from pictoglyphml.experiments.pg_extended_research import common
-from .inputs import development, encode_context, reviewed_context
+from .inputs import clean, development, encode_context, reviewed_context
+from .symbol_associations import write_index, lookup
 
 DECISIONS = ('occurrence_id', 'revision_sha256', 'label', 'label_reviewer', 'label_evidence', 'training_approved', 'near_duplicates_reviewed', 'duplicate_review_evidence', 'duplicate_cluster', 'sequence_id', 'context_reviewer', 'context_evidence')
 HOLDOUT = ('observation_id', 'revision_sha256', 'duplicate_cluster', 'sequence_id', 'reviewer', 'evidence', 'near_duplicates_reviewed')
-RELEASE = ('id', 'image_path', 'sha256', 'label', 'group', 'partition', 'training_approved', 'duplicate_cluster', 'sequence_id', 'observation_id', 'revision_sha256', 'source_image_sha256', 'label_reviewer', 'label_evidence', 'rights_evidence')
+RELEASE = ('id', 'image_path', 'sha256', 'label', 'label_kind', 'group', 'partition', 'training_approved', 'duplicate_cluster', 'sequence_id', 'observation_id', 'revision_sha256', 'source_image_sha256', 'label_reviewer', 'label_evidence', 'rights_evidence')
 CONTEXT = ('id', 'sha256', 'date_start', 'date_end', 'location', 'material', 'route', 'reviewer', 'evidence')
 NUMBER = re.compile(r'-?\d+')
+WITH_CROP_REVIEW = (*DECISIONS, 'crop_reviewed', 'crop_evidence')
 
 
-def strict_csv(path, columns):
+def strict_csv(path, columns, alternative=None):
     with Path(path).open(encoding='utf-8-sig', newline='') as stream:
         reader = csv.DictReader(stream)
-        if reader.fieldnames != list(columns):
+        if reader.fieldnames != list(columns) and (not alternative or reader.fieldnames != list(alternative)):
             raise ValueError(f'Expected exact CSV columns: {columns}')
         rows = list(reader)
     if any(None in row or None in row.values() for row in rows):
@@ -59,16 +61,19 @@ def template(directory, output, holdout_output):
     records, _ = approved_observations(directory)
     rows = []
     audit = []
+    columns = DECISIONS
     for obs in records:
         audit.append({'observation_id': obs['observation_id'], 'revision_sha256': obs['revision_sha256']})
         if obs['partition'] == 'test':
             continue
         for occurrence in obs['occurrences']:
-            if occurrence.get('bbox') and occurrence.get('review_status') != 'PENDING':
+            if occurrence.get('bbox') and occurrence.get('review_status') in {'PENDING', 'BOX_REVIEW_AT_GROUP_LEVEL', 'REVIEWED'}:
+                if occurrence['review_status'] == 'PENDING':
+                    columns = WITH_CROP_REVIEW
                 rows.append({'occurrence_id': occurrence['occurrence_id'], 'revision_sha256': obs['revision_sha256']})
     if not rows:
         raise ValueError('No reviewed development crops')
-    common.csv_write(output, rows, DECISIONS)
+    common.csv_write(output, rows, columns)
     common.csv_write(holdout_output, audit, HOLDOUT)
     return len(rows)
 
@@ -83,7 +88,7 @@ def holdout_review(path, records):
     result = {}
     for row in rows:
         oid = row['observation_id']
-        if oid in seen or row['revision_sha256'] != by_id[oid]['revision_sha256'] or row['near_duplicates_reviewed'].strip() != 'YES' or not row['reviewer'].strip() or not row['evidence'].strip():
+        if oid in seen or row['revision_sha256'] != by_id[oid]['revision_sha256'] or row['near_duplicates_reviewed'].strip() != 'YES' or not clean(row['reviewer']) or not clean(row['evidence']):
             raise ValueError('Missing or stale holdout duplicate review')
         seen.add(oid)
         partition = by_id[oid]['partition']
@@ -148,13 +153,10 @@ def crop(source, sha, bbox):
     return data
 
 
-def prepare(directory, decisions_file, holdout_file, image_root, output):
-    directory, decisions_file, holdout_file, image_root, output = (Path(p).resolve() for p in (directory, decisions_file, holdout_file, image_root, output))
+def reviewed_selection(directory, decisions_file, holdout_file):
     records, source_manifest = approved_observations(directory)
-    if output.exists() or output in (decisions_file, holdout_file) or any(output.is_relative_to(p) for p in (directory, image_root)):
-        raise ValueError('Use a fresh output outside the inputs and image root')
     holdouts = holdout_review(holdout_file, records)
-    choices = strict_csv(decisions_file, DECISIONS)
+    choices = strict_csv(decisions_file, DECISIONS, WITH_CROP_REVIEW)
     selected = {}
     for row in choices:
         oid = row['occurrence_id'].strip()
@@ -163,8 +165,8 @@ def prepare(directory, decisions_file, holdout_file, image_root, output):
         selected[oid] = row
     if not selected:
         raise ValueError('No selected approved crops')
-    crop_rows, context_rows, provenance, blobs = [], [], [], {}
-    owners = {key: {} for key in ('artefact', 'inscription', 'source_group', 'source_image', 'duplicate_cluster', 'sequence_id', 'crop')}
+    members = []
+    owners = {key: {} for key in ('artefact', 'inscription', 'source_group', 'source_image')}
     known = set()
     for obs in records:
         partition = {'reference': 'train', 'validation': 'validation', 'test': 'test'}[obs['partition']]
@@ -184,34 +186,75 @@ def prepare(directory, decisions_file, holdout_file, image_root, output):
             decision = selected[oid]
             if any(decision[key].strip() != holdouts[obs['observation_id']][key].strip() for key in ('duplicate_cluster', 'sequence_id')):
                 raise ValueError('Crop duplicate review differs from observation holdout audit')
-            if decision['revision_sha256'] != obs['revision_sha256'] or decision['training_approved'].strip().lower() != 'true' or decision['near_duplicates_reviewed'].strip() != 'YES' or not all(decision[k].strip() for k in ('label', 'label_reviewer', 'label_evidence', 'duplicate_review_evidence')):
+            required = ('label', 'label_reviewer', 'label_evidence', 'duplicate_review_evidence')
+            if (decision['revision_sha256'] != obs['revision_sha256'] or decision['training_approved'].strip().lower() != 'true'
+                    or decision['near_duplicates_reviewed'].strip() != 'YES' or not all(clean(decision[k]) for k in required)):
                 raise ValueError(f'Missing explicit training, label or duplicate-review evidence: {oid}')
-            if occurrence.get('review_status') == 'PENDING' or not occurrence.get('bbox'):
+            status = occurrence.get('review_status')
+            crop_review = decision.get('crop_reviewed', '').strip()
+            if status not in {'PENDING', 'BOX_REVIEW_AT_GROUP_LEVEL', 'REVIEWED'} or not occurrence.get('bbox'):
                 raise ValueError(f'Unreviewed crop: {oid}')
-            source = (image_root / obs['source_image']['image_path']).resolve(strict=True)
-            if not source.is_relative_to(image_root) or not source.is_file():
-                raise ValueError('Source image outside image root')
-            raw = crop(source, obs['source_image']['image_sha256'], occurrence['bbox'])
-            digest = hashlib.sha256(raw).hexdigest()
-            if digest in owners['crop']:
-                raise ValueError('Duplicate crop bytes in cohort')
-            owners['crop'][digest] = partition
-            for key in ('duplicate_cluster', 'sequence_id'):
-                value = decision[key].strip()
-                if value and value in owners[key] and owners[key][value] != partition:
-                    raise ValueError(f'Cross-partition {key}: {value}')
-                if value:
-                    owners[key][value] = partition
-            image_path = f'images/{digest[:2]}/{digest}.png'
-            row = dict(id=oid, image_path=image_path, sha256=digest, label=decision['label'].strip(), group=f'artefact:{obs["artefact_id"]}', partition=partition, training_approved='true', duplicate_cluster=decision['duplicate_cluster'].strip(), sequence_id=decision['sequence_id'].strip(), observation_id=obs['observation_id'], revision_sha256=obs['revision_sha256'], source_image_sha256=obs['source_image']['image_sha256'], label_reviewer=decision['label_reviewer'].strip(), label_evidence=decision['label_evidence'].strip(), rights_evidence=obs['review']['rights_evidence'])
-            crop_rows.append(row)
-            fields, assertions = context_for(obs, decision)
-            if fields:
-                context_rows.append(dict(id=oid, sha256=digest, date_start=fields.get('date_start', ''), date_end=fields.get('date_end', ''), location=fields.get('location', ''), material=fields.get('material', ''), route=fields.get('route', ''), reviewer=decision['context_reviewer'].strip(), evidence=decision['context_evidence'].strip()))
-            provenance.append(dict(id=oid, observation_id=obs['observation_id'], revision_sha256=obs['revision_sha256'], source_image_sha256=obs['source_image']['image_sha256'], bbox=occurrence['bbox'], review=obs['review'], source_assertion=occurrence.get('source_assertion'), label_review={k: decision[k] for k in ('label', 'label_reviewer', 'label_evidence', 'training_approved', 'near_duplicates_reviewed', 'duplicate_review_evidence')}, context_assertions=assertions, context_review={k: decision[k] for k in ('context_reviewer', 'context_evidence')}, duplicate_cluster=decision['duplicate_cluster'], sequence_id=decision['sequence_id']))
-            blobs[image_path] = raw
-    if set(selected) != known.intersection(selected):
+            if status == 'PENDING' or crop_review:
+                if crop_review != 'YES' or not clean(decision.get('crop_evidence', '')):
+                    raise ValueError(f'Explicit crop review and evidence required: {oid}')
+            members.append((obs, occurrence, decision))
+    if set(selected) - known:
         raise ValueError('Decision references unknown occurrence')
+    return members, source_manifest, holdouts
+
+
+def associations(directory, decisions_file, holdout_file, output):
+    directory, decisions_file, holdout_file, output = (Path(p).resolve() for p in (directory, decisions_file, holdout_file, output))
+    if output.exists() or output.is_relative_to(directory):
+        raise ValueError('Use a fresh directory outside the observation release')
+    pins = {path: common.sha(path) for path in (directory / 'manifest.json', decisions_file, holdout_file)}
+    members, manifest, _ = reviewed_selection(directory, decisions_file, holdout_file)
+    inputs = dict(observations_sha256=manifest['observations_sha256'], manifest_sha256=pins[directory / 'manifest.json'],
+                  decisions_sha256=pins[decisions_file], holdout_sha256=pins[holdout_file], preparation_sha256=common.sha(__file__))
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.associations-', dir=output.parent) as temp:
+        stage = Path(temp)
+        report = write_index(stage, members, inputs)
+        for path, expected in pins.items():
+            common.verify(path, expected)
+        common.verify(directory / 'observations.jsonl', manifest['observations_sha256'])
+        stage.rename(output)
+    return report
+
+
+def prepare(directory, decisions_file, holdout_file, image_root, output):
+    directory, decisions_file, holdout_file, image_root, output = (Path(p).resolve() for p in (directory, decisions_file, holdout_file, image_root, output))
+    if output.exists() or output in (decisions_file, holdout_file) or any(output.is_relative_to(p) for p in (directory, image_root)):
+        raise ValueError('Use a fresh output outside the inputs and image root')
+    members, source_manifest, holdouts = reviewed_selection(directory, decisions_file, holdout_file)
+    crop_rows, context_rows, provenance, blobs = [], [], [], {}
+    for obs, occurrence, decision in members:
+        oid = occurrence['occurrence_id']
+        partition = 'train' if obs['partition'] == 'reference' else 'validation'
+        source = (image_root / obs['source_image']['image_path']).resolve(strict=True)
+        if not source.is_relative_to(image_root) or not source.is_file():
+            raise ValueError('Source image outside image root')
+        raw = crop(source, obs['source_image']['image_sha256'], occurrence['bbox'])
+        digest = hashlib.sha256(raw).hexdigest()
+        image_path = f'images/{digest[:2]}/{digest}.png'
+        if image_path in blobs:
+            raise ValueError('Duplicate crop bytes in cohort')
+        blobs[image_path] = raw
+        row = dict(id=oid, image_path=image_path, sha256=digest, label=decision['label'].strip(), label_kind='reviewed symbol identity',
+                   group=f'artefact:{obs["artefact_id"]}', partition=partition, training_approved='true',
+                   duplicate_cluster=decision['duplicate_cluster'].strip(), sequence_id=decision['sequence_id'].strip(),
+                   observation_id=obs['observation_id'], revision_sha256=obs['revision_sha256'], source_image_sha256=obs['source_image']['image_sha256'],
+                   label_reviewer=decision['label_reviewer'].strip(), label_evidence=decision['label_evidence'].strip(), rights_evidence=obs['review']['rights_evidence'])
+        crop_rows.append(row)
+        fields, assertions = context_for(obs, decision)
+        if fields:
+            context_rows.append(dict(id=oid, sha256=digest, **fields, reviewer=decision['context_reviewer'].strip(), evidence=decision['context_evidence'].strip()))
+        provenance.append(dict(id=oid, observation_id=obs['observation_id'], revision_sha256=obs['revision_sha256'], artefact_id=obs['artefact_id'],
+                               inscription_id=obs['inscription_id'], source_image_sha256=obs['source_image']['image_sha256'], bbox=occurrence['bbox'],
+                               review=obs['review'], source_assertion=occurrence.get('source_assertion'), label_review=decision,
+                               occurrence_metadata=occurrence.get('metadata', {}), observation_metadata=obs['metadata'], context_assertions=assertions,
+                               context_review={k: decision[k] for k in ('context_reviewer', 'context_evidence')},
+                               duplicate_cluster=decision['duplicate_cluster'], sequence_id=decision['sequence_id']))
     crop_rows.sort(key=lambda r: (r['partition'] != 'train', r['id']))
     context_rows.sort(key=lambda r: r['id'])
     if not context_rows:
@@ -260,16 +303,26 @@ def main(argv=None):
     draft.add_argument('--output', type=Path, required=True)
     draft.add_argument('--holdout-output', type=Path, required=True)
     build = sub.add_parser('build', help='Require explicit crop approval and reviewed metadata')
-    build.add_argument('--observations', type=Path, required=True)
-    build.add_argument('--decisions', type=Path, required=True)
-    build.add_argument('--holdout-audit', type=Path, required=True)
+    index = sub.add_parser('associations', help='Link reviewed reference symbols to recorded metadata without fitting a model')
+    for command in (build, index):
+        command.add_argument('--observations', type=Path, required=True)
+        command.add_argument('--decisions', type=Path, required=True)
+        command.add_argument('--holdout-audit', type=Path, required=True)
+        command.add_argument('--output', type=Path, required=True)
     build.add_argument('--image-root', type=Path, required=True)
-    build.add_argument('--output', type=Path, required=True)
+    query = sub.add_parser('lookup', help='Show the recorded associations for one reviewed symbol ID')
+    query.add_argument('--index', type=Path, required=True)
+    query.add_argument('--symbol', required=True)
+    query.add_argument('--evidence', action='store_true', help='Include each matching occurrence and the original assertions')
     check = sub.add_parser('validate', help='Recheck frozen release, context, provenance and all crop bytes')
     check.add_argument('--cohort', type=Path, required=True)
     args = parser.parse_args(argv)
     if args.action == 'template':
         print(json.dumps({'unapproved_rows': template(args.observations, args.output, args.holdout_output)}))
+    elif args.action == 'associations':
+        print(json.dumps(associations(args.observations, args.decisions, args.holdout_audit, args.output), indent=2))
+    elif args.action == 'lookup':
+        print(json.dumps(lookup(args.index, args.symbol, args.evidence), indent=2, ensure_ascii=False))
     elif args.action == 'build':
         print(json.dumps(prepare(args.observations, args.decisions, args.holdout_audit, args.image_root, args.output), indent=2))
     else:

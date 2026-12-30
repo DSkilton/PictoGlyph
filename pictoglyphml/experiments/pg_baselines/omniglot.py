@@ -27,7 +27,7 @@ def prepare(archive, output):
                         path = release / name
                         path.write_bytes(source.read(member))
                         rows.append(dict(id=name, image_path=name, sha256=sha(path), label=f'{script}/{token}',
-                                         group=f'suffix-{suffix}', partition=partition, training_approved='true',
+                                         label_kind='character identity within a script', group=f'suffix-{suffix}', partition=partition, training_approved='true',
                                          source_member=member, source_archive=archive.name))
     manifest = release / 'manifest.csv'
     csv_write(manifest, rows, list(rows[0]))

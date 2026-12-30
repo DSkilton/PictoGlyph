@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+import sys
 from importlib.metadata import version
 from pathlib import Path
 
@@ -65,6 +66,7 @@ def run(args):
 
 def main(argv=None):
     report = run(arguments(argv))
+    print(f"Predicting manifest field 'label' ({report['target']['meaning']}). {report['target']['accuracy']}", file=sys.stderr)
     print(json.dumps({name: result['metrics'] for name, result in report['models'].items()}, indent=2, allow_nan=False))
 
 

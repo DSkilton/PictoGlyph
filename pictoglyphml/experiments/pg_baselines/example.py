@@ -31,6 +31,7 @@ def create_example(root):
         path = release / f'{i}.png'
         Image.fromarray(pixels).save(path)
         row = dict(id=str(i), image_path=path.name, group=f'g{group}', sha256=sha(path), label=f'shape-{kind}',
+                   label_kind='synthetic shape (vertical bar, horizontal bar or cross)',
                    partition='train' if i < 24 else 'validation', training_approved='true')
         rows.append(row)
         year = -1200 + 10 * group
@@ -51,7 +52,7 @@ def main():
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
     report = run(arguments(create_example(args.output)))
-    print('Synthetic validation only')
+    print('Synthetic validation only. Predicting', report['target']['meaning'])
     for name, model in report['models'].items():
         print(name, model['metrics'])
 
