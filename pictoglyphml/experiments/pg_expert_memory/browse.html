@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>PictoGlyph · Expert evidence</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f5f0;color:#142e32;font:16px/1.5 system-ui;margin:auto;max-width:1040px;padding:clamp(14px,4vw,40px);font-variant-numeric:tabular-nums}
+header{border-top:5px solid #126653;padding:1.2rem 0 0;color:#126653;font-weight:720;letter-spacing:.12em;font-size:.83rem}
+h1,h2{font:normal clamp(2rem,5vw,3.2rem)/1.15 Georgia;margin:.8rem 0}h2{font-size:1.65rem;overflow-wrap:anywhere}#focus b{overflow-wrap:anywhere}p{margin:.6rem 0;max-width:76ch}main{display:grid;grid-template-columns:3fr 2fr;gap:1.1rem}
+section{background:white;border:1px solid #d8dfd9;padding:clamp(12px,3vw,24px);border-radius:12px;min-width:0}small,summary,label{font-size:.85rem;color:#3a5959;font-weight:650}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:1.3rem 0}select,button{cursor:pointer;color:inherit;background:#fff;border:1px solid #c6d5cd;font:inherit;border-radius:7px;padding:9px;width:100%;text-align:left}
+select{display:block;margin-top:5px;min-height:44px}button{font-size:.93rem;overflow-wrap:anywhere}button:hover,button[aria-current=true]{border-color:#176050;background:#e4f6ee}
+b{font-weight:700}.pos{color:#096550}.neg{color:#a63616}.link{display:flex;gap:.35rem;align-items:center;justify-content:space-between;margin:.55rem 0}.link:before{content:"";width:1rem;border-top:1px solid #6d8b81}
+.link button,.score{display:flex;justify-content:space-between;gap:.75rem;align-items:center;min-height:44px}button strong{white-space:nowrap}
+#gain{font-weight:700;font-size:1.2rem;margin:1rem 0}#focus{font-size:1.12rem;background:#154647;color:white;border:0}
+#rank{max-height:30rem;overflow:auto;padding:3px}#rank button{border-radius:0;border:0;border-bottom:1px solid #d9e4df}
+summary{cursor:pointer;margin-top:1rem;padding:.7rem 0;border-top:1px solid #d8dfd9}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 monospace}footer{font-size:.9rem;padding-top:1rem;color:#3a5959}
+@media(max-width:760px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}main{grid-template-columns:1fr}.link:before{width:.45rem}#rank{max-height:16rem}}
+</style></head><body>
+<header>PICTOGLYPH &nbsp; / &nbsp; P151</header>
+<h1>Expert evidence</h1>
+<p>Follow a reader to its control, its inputs and the mixtures using it. Each view keeps the original training size, validation stream and run together.</p>
+<nav>
+<label>Source<select id="source"></select></label>
+<label>Training run<select id="job"></select></label>
+<label>Stream<select id="corpus"></select></label>
+<label>Reader<select id="expert"></select></label>
+</nav>
+<main>
+<section>
+<small id="meta"></small>
+<h2 id="question"></h2>
+<div id="focus" class="score"></div>
+<small id="config"></small>
+<div id="links"></div>
+<p id="gain"></p>
+<p id="interval"></p>
+<p id="quality"></p>
+<div id="votes"></div>
+<div id="streams"></div>
+<details><summary>Inspect the source and all recorded metrics</summary><pre id="trace"></pre></details>
+</section>
+<section>
+<small>FIRST-CHOICE ACCURACY</small>
+<h2>On the same gaps</h2>
+<p>Choose another reader to inspect its evidence.</p>
+<div id="rank"></div>
+</section>
+</main>
+<footer>Development evidence only. A positive difference means more first-choice credit than the count control. These comparisons cannot establish a translation or set the weights of a future reader.</footer>
+<script type="application/json" id="records">{{DATA}}</script>
+<script>
+const get=id=>document.getElementById(id), {entries,votes}=JSON.parse(get('records').textContent);
+const pct=n=>(100*n).toFixed(2)+'%', diff=n=>(n>0?'+':'')+Number(n).toFixed(2);
+const node=(tag,text,cls='')=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el};
+function pick(id,items,label,fallback){
+  const field=get(id), current=field.value, keys=[...new Set(items)];
+  field.replaceChildren(...keys.map(key=>new Option(label(key),key)));
+  field.value=keys.includes(current)?current:keys.includes(fallback)?fallback:keys[0];
+  return field.value;
+}
+function button(id,label,amount,active=false){
+  const el=node('button','','score');
+  el.append(node('b',label),node('strong',amount));
+  el.setAttribute('aria-current',String(active));
+  el.onclick=()=>{get('expert').value=id;render();get('meta').scrollIntoView({block:'nearest'})};
+  return el;
+}
+function description(expert,detail){
+  const config=detail.config??detail, match=/^mha(\d+)h(\d+)$/.exec(expert);
+  if(match){
+    const width=config.width||match[1], heads=config.heads||match[2];
+    return heads+' heads · width '+width+' · '+(width/heads)+' dimensions per head';
+  }
+  const modes=new Map([['soft','Adaptive mixture'],['hard','Single highest-weight reader'],['top2','Two highest-weight readers'],['equal','Equal votes'],['static','Fixed learned votes']]);
+  const mode=modes.get(expert.replace(/^stat-/,''));
+  if(mode)return mode+(expert.startsWith('stat-')?' · counts, graph and metadata':' · seven readers');
+  return new Map([['graph','Transitions between adjacent signs in training'],['counts','Counts from both sides of the gap'],['specialist','Attention trained on one stream'],['metadata','Counts adjusted by known metadata'],['bigru','Bidirectional recurrent reader']]).get(expert)||'';
+}
+function render(){
+  const study=pick('source',entries.map(e=>e.study),s=>{
+    const e=entries.find(x=>x.study===s);
+    const group=entries.some(r=>r.study===s&&['P148','P149'].includes(r.phase))?'Scaling':entries.some(r=>r.study===s&&r.phase==='P146')?'Routing':e.origin;
+    return group+' · '+(e.kind==='aggregate'?'mean':'runs')+' · '+s.slice(0,6);
+  },votes.at(0)?.study);
+  const rows=entries.filter(e=>e.study===study);
+  const job=pick('job',rows.map(e=>e.job),j=>j);
+  const run=rows.filter(e=>e.job===job);
+  const corpus=pick('corpus',run.map(e=>e.corpus),v=>v,'linear-b');
+  const panel=run.filter(e=>e.corpus===corpus);
+  const expert=pick('expert',panel.map(e=>e.method),m=>m,panel.some(e=>e.method==='soft')?'soft':panel.find(e=>e.method!=='counts')?.method);
+  const e=panel.find(x=>x.method===expert), base=e.method===e.control;
+  get('meta').textContent=e.phase+' · '+e.n.toLocaleString()+' gaps · '+e.parents.toLocaleString()+' sources';
+  get('question').textContent=base?'How strong is the count control?':'Does '+expert+' improve on counts?';
+  get('focus').replaceChildren(node('b',expert),node('strong',pct(e.top1)));
+  get('config').textContent=description(expert,e.detail);
+  const links=get('links');links.replaceChildren();
+  if(!base){const edge=node('div','','link');edge.append(button(e.control,'Two-sided counts',pct(e.control_top1)));links.append(edge)}
+  get('gain').className=e.gain_pp>0?'pos':e.gain_pp<0?'neg':'';
+  get('gain').textContent=base?'Reference score':diff(e.gain_pp)+' percentage points';
+  get('interval').textContent=!base&&e.detail.low_pp!=null&&e.detail.high_pp!=null&&e.detail.low_pp!==''&&e.detail.high_pp!==''?'95% interval from '+diff(e.detail.low_pp)+' to '+diff(e.detail.high_pp)+' points.':'';
+  get('quality').textContent=(e.kind==='verified'?'Verified training receipts. Seed '+e.seed+'.':'Aggregate CSV only. '+e.seed_count+' seed(s). Individual fits and panel identities are unverified.')+' Top three accuracy '+pct(e.top3)+'.';
+  const sub=get('votes');sub.replaceChildren();
+  const active=votes.filter(v=>v.study===study&&v.job===job&&v.corpus===corpus);
+  for(const [from,to,title] of [['router','expert','Mean weight on each input'],['expert','router','Mean weight given by each mixture']]){
+    const neighbours=active.filter(v=>v[from]===expert).sort((a,b)=>b.mean_weight-a.mean_weight);
+    if(!neighbours.length)continue;
+    sub.append(node('h2',title));
+    for(const v of neighbours){const edge=node('div','','link');edge.append(button(v[to],v[to],pct(v.mean_weight)));sub.append(edge)}
+    sub.append(node('small','Mean voting weight across validation gaps. This weight describes the reader’s share of the vote.'));
+  }
+  const other=get('streams');other.replaceChildren();
+  const neighbours=run.filter(r=>r.method===expert&&r.corpus!==corpus);
+  if(neighbours.length){
+    other.append(node('h2','Same reader on other streams'),node('small',base?'First-choice accuracy per stream.':'Gain over each stream’s own counts, in percentage points.'));
+    for(const r of neighbours){
+      const edge=node('div','','link'), b=button(expert,r.corpus,base?pct(r.top1):diff(r.gain_pp)+' pp');
+      b.onclick=()=>{get('corpus').value=r.corpus;render();get('meta').scrollIntoView({block:'nearest'})};
+      edge.append(b);other.append(edge);
+    }
+  }
+  get('trace').textContent=JSON.stringify(e,null,2);
+  get('rank').replaceChildren(...panel.sort((a,b)=>b.top1-a.top1).map(r=>button(r.method,r.method,pct(r.top1),r.method===expert)));
+}
+document.querySelectorAll('select').forEach(el=>el.onchange=render);
+render();
+</script></body></html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>PictoGlyph · Attention and width</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#113533;background:#f2f5f0;font:16px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1000px;margin:auto;padding:clamp(14px,4vw,42px)}header{border-top:5px solid #166853;padding-top:20px}small,label,.tag{color:#41625e;font-weight:650;font-size:.85rem}.tag{letter-spacing:.08em;text-transform:uppercase;color:#126653}
+h1,h2{font:normal clamp(2.3rem,5.5vw,3.6rem)/1.08 Georgia,serif;letter-spacing:-.03em;margin:16px 0}
+h2{font-size:1.7rem;margin:0 0 12px}p{max-width:75ch;margin:10px 0}select{font:inherit;color:inherit;border:1px solid #bdcfc5;background:white;padding:10px;border-radius:6px;display:block;width:100%;margin-top:4px}
+nav{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px;margin:24px 0 12px}nav label{min-width:0}
+article,details{border-radius:14px;padding:clamp(12px,3vw,26px);border:1px solid #d7e0d6;background:#fff;margin:12px 0}
+#summary{background:#103e39;color:white;border:none}#summary p{margin:2px 0}#caption{font-size:.9rem;color:#bdded0}#finding{font-weight:600;font-size:1.18rem}
+#grid{display:grid;grid-template-columns:minmax(51px,1fr) repeat(3,minmax(0,2fr));align-items:stretch;gap:6px;text-align:center;margin:16px 0}#grid strong{align-self:center;font-size:.89rem}#grid button{font:inherit;cursor:pointer;color:inherit;border:2px solid transparent;border-radius:8px;background:#edf0ef;padding:14px 0;position:relative}#grid b{display:block;font-size:clamp(1rem,3vw,1.55rem)}
+#grid button[aria-pressed=true]{border-color:#155c4e;box-shadow:0 0 0 1px #155c4e}#grid .pos{background:#d8f4e6}#grid .neg{background:#f9ece2}
+#grid small{font-size:.8rem;display:block}#detail{padding-top:14px;border-top:1px solid #d5e3da;min-height:96px}table{width:100%;border-collapse:collapse;font-size:.93rem}
+th,td{text-align:right;padding:9px 6px;border-bottom:1px solid #e1e7e2;white-space:nowrap}th{color:#40645f;font-size:.8rem}th:first-child,td:first-child{text-align:left}.scroll{overflow:auto}.up{color:#007458}.down{color:#973e18}
+summary{cursor:pointer;font-weight:650}.fine{font-size:.9rem;color:#47635d}footer{margin-top:30px}#rule{max-width:100%}
+@media(max-width:560px){nav{grid-template-columns:1fr 1fr;gap:10px}nav label:first-child{grid-column:1/-1}#grid{gap:4px}#grid button{padding:10px 0}#grid strong{font-size:.78rem}#grid small{font-size:.72rem}th,td{font-size:.78rem;padding:9px 3px}}
+</style></head>
+<body><main>
+<header><div class="tag">PictoGlyph &nbsp; / &nbsp; P148–P150</div>
+<h1>When do more heads help?</h1>
+<p>The model fills one gap using up to four visible neighbours on each side. Each square changes the number of attention heads or the embedding width. The count reader sees the same gaps.</p>
+<small id="progress"></small></header>
+<noscript>Please enable JavaScript for the interactive tables.</noscript>
+<div id="body" hidden>
+<nav><label>Writing system<select id="corpus"></select></label><label>Training data<select id="arm"></select></label><label>Measure<select id="metric"><option value="top1">First choice</option><option value="top3">Top three</option><option value="equal_parent_top1">Equal parent</option></select></label></nav>
+<article id="summary" aria-live="polite"><p id="finding"></p><p id="caption"></p></article>
+<article><h2>Compare the nine settings</h2>
+<p class="fine">Read across a row to add heads. Read down a column to increase width. Tap any cell to inspect the model. Each difference is in percentage points against counts.</p>
+<div id="grid"></div><div id="detail" aria-live="polite"></div></article>
+<article><h2>What did the next doubling buy?</h2>
+<label>Change<select id="axis"><option value="heads">Double heads at fixed width</option><option value="width">Double width at fixed head count</option><option value="both">Double both, preserving dimensions per head</option></select></label>
+<p class="fine">This table always measures first-choice accuracy. Each row compares the same gaps, parents and seeds.</p>
+<div class="scroll"><table><thead><tr><th id="fixed">Width</th><th id="before">Heads</th><th>Gain (pp)</th><th>95% interval</th></tr></thead><tbody id="steps"></tbody></table></div>
+<p id="rule" class="fine">A range that spans zero leaves the direction uncertain. Small gains become less attractive as training time increases. With few independent parents even large changes can be unstable.</p></article>
+<details><summary>Training cost and model sizes</summary><p>Each cost covers training a single shared model across all streams. Seconds show the median across available seeds. Speed depends on the machine and concurrent jobs. A reused P141 fit has no elapsed time here.</p>
+<div class="scroll"><table><thead><tr><th>Width × heads</th><th>Per head</th><th>Parameters</th><th>Seconds</th><th>Peak GPU MiB</th></tr></thead><tbody id="cost"></tbody></table></div></details>
+<details><summary>How to interpret the results</summary>
+<p>The selected arm hashes roughly a quarter of training parents. Full uses the eligible training partition. The validation cohort never changes between training sizes. Three initialisation seeds use the same questions. Each model gets eight epochs, with no width-specific retuning.</p>
+<p>Missing training labels receive zero credit. Ties share credit. Equal parent gives each source with at least one gap the same influence. Intervals resample whole validation parents 1,000 times after averaging seeds. These are exploratory comparisons on development data, with no adjustment for multiple comparisons.</p>
+<p>Head count divides the embedding width across heads. A one-dimensional head is a stress test. More heads do not add visible neighbours. The strongest observed accuracy among nine settings can overstate future performance. Sign recovery does not establish a reading or meaning.</p></details>
+</div>
+<footer><small>PictoGlyph research &nbsp; / &nbsp; Development data only &nbsp; / &nbsp; Offline report</small></footer>
+</main>
+<script>
+const data={{DATA}}, el=id=>document.getElementById(id), fmt=v=>v.toLocaleString("en-GB"), pct=n=>(100*n).toFixed(2)+"%", pp=n=>(n>0?"+":"")+n.toFixed(2);
+const pretty={"linear-a":"Linear A","linear-b":"Linear B","indus":"Indus","sicily-greek":"Sicilian Greek","rosetta-D":"Rosetta · Demotic","rosetta-G":"Rosetta · Greek","rosetta-H":"Rosetta · Hieroglyphic","coptic":"Coptic","egyptian-tomb-texts":"Egyptian tomb texts","cuneiform":"Cuneiform","lire":"LiRE"};
+function text(parent,tag,value){const t=document.createElement(tag);t.textContent=value;parent.append(t);return t}
+const prog=data.progress;
+el('progress').textContent=prog.scope+" · "+prog.completed+" of "+prog.planned+" runs verified"+(prog.pending_anchor.length?" · Waiting for matching P141 results":"");
+let focus="";
+function draw(){
+ const filter=r=>r.corpus===el("corpus").value&&r.arm===el("arm").value, all=data.summary.filter(filter), metric=el("metric").value;
+ const base=all.find(r=>r.method==="counts"), grid=el("grid"), cells=all.filter(r=>r.heads), lookup=Object.fromEntries(cells.map(r=>[r.method,r]));
+ const best=cells.reduce((a,b)=>a[metric]>=b[metric]?a:b);
+ if(!lookup[focus])focus=best.method;
+ el("finding").textContent="Counts "+pct(base[metric])+" · Highest observed attention score "+pct(best[metric]);
+ el("caption").textContent=fmt(base.n)+" gaps · "+fmt(base.parents)+" source groups · "+base.unseen+" unseen target"+(base.unseen===1?"":"s")+" · "+base.seeds+" seed"+(base.seeds===1?"":"s");
+ grid.replaceChildren();["Width","32 heads","64 heads","128 heads"].forEach(t=>text(grid,"strong",t));
+ for(const w of [128,256,512]){
+  text(grid,"strong",w);
+  for(const h of [32,64,128]){
+   const row=lookup["mha"+w+"h"+h];
+   if(!row){text(grid,"small","Pending");continue}
+   const value=100*(row[metric]-base[metric]),b=text(grid,"button","");
+   b.setAttribute("aria-label",w+" wide, "+h+" heads, "+pct(row[metric])); b.setAttribute("aria-pressed",focus===row.method);
+   b.className=value>0?"pos":value<0?"neg":""; text(b,"b",pct(row[metric]));text(b,"small",pp(value)+" pp");
+   b.onclick=()=>{focus=row.method;draw();grid.querySelector('[aria-pressed="true"]').focus({preventScroll:true})};
+  }
+ }
+ const cell=lookup[focus], detail=el("detail");detail.replaceChildren();
+ text(detail,"b",cell.width+" ÷ "+cell.heads+" = "+cell.head_dim+" dimension"+(cell.head_dim===1?"":"s")+" per head");
+ text(detail,"p","First choice "+pct(cell.top1)+" · Top three "+pct(cell.top3)+" · Equal parent "+pct(cell.equal_parent_top1));
+ text(detail,"small","First-choice gain vs counts "+pp(cell.gain_pp)+" pp · 95% interval "+pp(cell.low_pp)+" to "+pp(cell.high_pp)+" pp");
+ const axis=el("axis").value;el("steps").replaceChildren();el('fixed').textContent=axis==='heads'?'Width':axis==='width'?'Heads':'Per head';el('before').textContent=axis==='width'?'Width':'Heads';
+ for(const row of data.steps.filter(r=>filter(r)&&r.axis===axis)){
+   const t=text(el("steps"),"tr",""), a=lookup[row.start], b=lookup[row.end], key=axis==="width"?"width":"heads";
+   text(t,"td",axis==="heads"?a.width:axis==="width"?a.heads:a.head_dim);text(t,"td",a[key]+" → "+b[key]);
+   text(t,"td",pp(row.gain_pp)).className=row.gain_pp>=0?"up":"down";text(t,"td",pp(row.low_pp)+" to "+pp(row.high_pp));
+ }
+ el("cost").replaceChildren();
+ for(const r of cells){
+   const t=text(el("cost"),"tr","");
+   [r.width+" × "+r.heads,r.head_dim,fmt(r.parameters),r.seconds==null?"—":r.seconds.toFixed(1),r.peak_bytes==null?"—":Math.round(r.peak_bytes/1048576)].forEach(v=>text(t,"td",v));
+ }
+}
+if(data.summary.length){
+ for(const v of new Set(data.summary.map(r=>r.corpus)))el("corpus").add(new Option(pretty[v]||v,v));
+ if(data.summary.some(r=>r.corpus==="linear-b"))el("corpus").value="linear-b";
+ for(const v of new Set(data.summary.map(r=>r.arm)))el("arm").add(new Option(v==="full"?"Full":"Selected",v));
+ document.querySelectorAll("select").forEach(t=>t.onchange=()=>{if(t.id!=="axis")focus="";draw()});
+ el('body').hidden=false;draw();
+}
+</script></body></html>
