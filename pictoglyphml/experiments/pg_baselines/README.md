@@ -62,3 +62,5 @@ Each run writes `metrics.json` and `validation_predictions.csv` in a new directo
 All classifiers receive the same L2-normalised vectors. The defaults use distance-weighted cosine k-NN with up to three neighbours, RBF SVC, and 100-tree forests with seed 17. The second forest adds the reviewed context while keeping the same settings. SVC fitting can be expensive on large releases. Choose the development cohort before running.
 
 Accuracy includes every validation row, including classes absent from training. Precision, recall and F1 average over validation truth classes with undefined values scored zero. `context_vs_image` reports the accuracy difference, paired gains and losses, and a 95% interval from 1,000 whole-group bootstrap draws when two or more validation groups exist. Small samples and correlated groups limit interpretation.
+
+See [Archaeological cohort preparation](ARCHAEOLOGICAL_COHORT.md) for the reviewed observation input, approval worksheets, leakage checks and WSL commands with outputs on I:.
